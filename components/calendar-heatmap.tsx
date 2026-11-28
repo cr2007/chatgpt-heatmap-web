@@ -25,6 +25,9 @@ import { useCalendarSwipe, type Swipe } from "@/components/calendar-swipe";
 import { playMorph } from "@/components/calendar-morph";
 import { HOVER_END } from "@/app/hover-input";
 
+/** A scroll the page makes for the user: smooth, or instant with reduced motion. */
+const scrolling = (): ScrollBehavior =>
+  matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
 /** Room in px between the sheet, its day and the sticky top. */
 const SHEET_GAP = 16;
 /** Wait in ms before the tooltip hides, so crossing the gap between cells keeps it. */
@@ -384,6 +387,14 @@ export function CalendarHeatmap({
       tap,
       sheet: sheet && !pane,
     });
+    // A pane can sit below the screen (a Flip in Flex mode): a pick shows it,
+    // once React has drawn it.
+    if (pane && tap)
+      requestAnimationFrame(() =>
+        document
+          .getElementById(pane)
+          ?.scrollIntoView({ block: "nearest", behavior: scrolling() }),
+      );
   }
 
   // Step 4.4: One cell is a tab stop; the arrow keys move by day and by week.
@@ -581,8 +592,7 @@ export function CalendarHeatmap({
     // Step 5.4: Scroll by the overlap at the bottom, or at the top.
     const bottom = innerHeight - sheet.offsetHeight - SHEET_GAP;
     const by = c.bottom > bottom ? c.bottom - bottom : Math.min(0, c.top - top);
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (by) scrollBy({ top: by, behavior: reduced ? "instant" : "smooth" });
+    if (by) scrollBy({ top: by, behavior: scrolling() });
   }, [sheetFor, sheetId]);
 
   // Step 3: Draw the cells; `--t` orders color changes by date, 2 sweep names restart it.
