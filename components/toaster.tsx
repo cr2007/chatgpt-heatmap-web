@@ -8,6 +8,7 @@ import {
 import { CircleAlert, CircleCheck, X } from "lucide-react";
 import { rubber } from "@/components/year-tabs";
 import {
+  MAX_TOASTS,
   dismissToast,
   getToasts,
   subscribeToasts,
@@ -66,7 +67,7 @@ export function Toaster() {
         aria-live="polite"
         className="flex flex-col items-stretch gap-2 sm:w-[356px]"
       >
-        {toasts.map((t) => (
+        {toasts.slice(0, MAX_TOASTS).map((t) => (
           <ToastItem key={t.id} toast={t} />
         ))}
       </ol>
