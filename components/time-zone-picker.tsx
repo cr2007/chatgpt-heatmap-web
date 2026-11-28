@@ -19,8 +19,9 @@ let nearest: ZoneEntry[] | undefined;
 /** The list before a search, made on first use ({@link nearestFirst}). */
 const getNearest = () => (nearest ??= nearestFirst(getIndex()));
 
-/** Space in px the list needs below the field before it opens upward. */
-const LIST_ROOM = 320;
+/** Height in px of the full list and its gap; with less room below, the
+ *  list opens toward the larger room. */
+const LIST_PX = 300;
 /** Options drawn before a search: all 419 took 253 ms to open at 4x CPU. */
 const SHOWN = 60;
 
@@ -65,6 +66,8 @@ export function TimeZonePicker({
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [up, setUp] = useState(false);
+  /** Room in px on the side the list opens to; the list fits it. */
+  const [room, setRoom] = useState(0);
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -95,20 +98,15 @@ export function TimeZonePicker({
       ?.scrollIntoView({ block: "nearest" });
   }, [active, results]);
 
-  /** Opens the list, upward when the field is near the bottom of the screen. */
+  /** Opens the list: down, or toward the larger room when it does not fit below. */
   function openList() {
-    const box = inputRef.current?.getBoundingClientRect();
-    setUp(
-      !!box &&
-        window.innerHeight - box.bottom < LIST_ROOM &&
-        box.top > LIST_ROOM,
-    );
-    setActive(
-      Math.max(
-        0,
-        getNearest().findIndex((e) => e.zone === timeZone),
-      ),
-    );
+    const box = inputRef.current!.getBoundingClientRect();
+    const below = window.innerHeight - box.bottom;
+    const toUp = below < LIST_PX && box.top > below;
+    setUp(toUp);
+    setRoom(toUp ? box.top : below);
+    // The zone is always in the list: zoneList adds the computer's zone.
+    setActive(getNearest().findIndex((e) => e.zone === timeZone));
     setOpen(true);
   }
 
@@ -248,7 +246,9 @@ export function TimeZonePicker({
               // the field for the next control, not land in the list as it closes.
               tabIndex={-1}
               hidden={!results.length}
-              className="max-h-72 overflow-y-auto overscroll-contain p-1"
+              // 18rem, or less where the room is smaller (200% zoom).
+              style={{ maxHeight: `min(18rem, ${room - 12}px)` }}
+              className="overflow-y-auto overscroll-contain p-1"
             >
               {results.map((e, i) => (
                 // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- the combobox pattern: the input handles the keys and points at the option with aria-activedescendant
