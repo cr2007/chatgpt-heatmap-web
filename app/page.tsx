@@ -4,6 +4,7 @@ import { AddExport } from "@/components/add-export";
 import { AppBar } from "@/components/app-bar";
 import { CalendarHeatmap } from "@/components/calendar-heatmap";
 import { DayPane } from "@/components/day-details";
+import { ErrorBoundary } from "@/components/error-boundary";
 import { ExportChips } from "@/components/export-chips";
 import { ExportPanel } from "@/components/export-panel";
 import { FoldLayout } from "@/components/fold-layout";
@@ -533,7 +534,8 @@ export default function Home() {
         }
         inert={posting}
       >
-        {screen}
+        {/* Inside Home, so "Try again" keeps the loaded exports. */}
+        <ErrorBoundary>{screen}</ErrorBoundary>
       </div>
       {devTools}
     </>
