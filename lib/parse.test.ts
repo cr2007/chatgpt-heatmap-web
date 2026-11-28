@@ -2,6 +2,8 @@ import { describe, it, expect } from "bun:test";
 import {
   dayFormatter,
   detectFormat,
+  outsideCount,
+  outsideNote,
   parseChatGPT,
   parseClaude,
   summarizeClaude,
@@ -148,5 +150,15 @@ describe("prompt dates", () => {
     });
     expect(c.times).toEqual([Date.UTC(2022, 10, 30)]);
     expect(c.outside).toBe(3);
+  });
+});
+
+describe("outsideNote", () => {
+  it("says how many prompts do not count", () => {
+    expect(outsideCount([{ title: "", times: [], outside: 2 }])).toBe(2);
+    expect(outsideNote(1)).toBe(
+      "1 prompt with a date before November 2022 or in the future does not count.",
+    );
+    expect(outsideNote(2)).toStartWith("2 prompts with a date");
   });
 });

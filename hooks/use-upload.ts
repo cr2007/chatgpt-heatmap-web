@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
+import { outsideCount, outsideNote } from "@/lib/parse";
 import { PROVIDERS } from "@/lib/providers";
 import type { LoadedExport, Provider } from "@/lib/types";
 import { loadExports, type Exports, type UploadFile } from "@/lib/upload";
@@ -63,7 +64,7 @@ export async function readUpload(
       const undo = was
         ? { label: "Undo", run: () => void h.onLoad({ [p.key]: was }) }
         : undefined;
-      const outside = chats.reduce((n, c) => n + (c.outside ?? 0), 0);
+      const outside = outsideCount(chats);
       if (!chats.some((c) => c.times.length)) {
         h.toast(
           "error",
@@ -75,9 +76,7 @@ export async function readUpload(
       h.toast(
         "success",
         `${p.label} export ${was ? "replaced" : "loaded"} - ${plural(chats.length, "chat")}` +
-          (outside
-            ? `. ${plural(outside, "prompt")} with a date before November 2022 or in the future ${outside === 1 ? "does" : "do"} not count.`
-            : ""),
+          (outside ? `. ${outsideNote(outside)}` : ""),
         undo,
       );
     }
