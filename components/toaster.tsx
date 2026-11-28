@@ -7,6 +7,7 @@ import {
 } from "react";
 import { CircleAlert, CircleCheck, X } from "lucide-react";
 import { rubber } from "@/components/year-tabs";
+import { getFileDrag, subscribeFileDrag } from "@/lib/file-drag";
 import {
   MAX_TOASTS,
   dismissToast,
@@ -91,6 +92,8 @@ export function Toaster() {
 function ToastItem({ toast }: { toast: Toast }) {
   const [leaving, setLeaving] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // During a file drag the toast lets the drag through to the page drop target.
+  const dragging = useSyncExternalStore(subscribeFileDrag, getFileDrag).active;
 
   // Step 1: Start the timer; hover and focus stop it, leaving starts it again.
   // A hidden tab stops it too, so the toast is still there when the user comes back.
@@ -214,7 +217,8 @@ function ToastItem({ toast }: { toast: Toast }) {
           e.currentTarget.style.transition = "";
       }}
       className={cn(
-        "pointer-events-auto flex touch-none select-none items-start gap-3 rounded-lg border bg-white p-4 text-sm shadow-lg dark:bg-zinc-950",
+        "flex touch-none select-none items-start gap-3 rounded-lg border bg-white p-4 text-sm shadow-lg dark:bg-zinc-950",
+        dragging ? "pointer-events-none" : "pointer-events-auto",
         toast.kind === "error"
           ? "border-red-200 dark:border-red-900/60"
           : "border-zinc-200 dark:border-zinc-800",
