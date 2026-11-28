@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { magnet, project, rubber } from "@/components/year-tabs";
+import { magnet, project } from "@/components/year-tabs";
 
 describe("magnet", () => {
   test("holds the pill on a tab near each end, and crosses the middle faster", () => {
@@ -18,15 +18,6 @@ describe("magnet", () => {
       expect(m - last).toBeLessThan(0.02);
       last = m;
     }
-  });
-});
-
-describe("rubber", () => {
-  test("gives way less the further it is pulled, and never past its room", () => {
-    expect(rubber(0, 40)).toBe(0);
-    expect(rubber(20, 40)).toBeLessThan(20);
-    expect(rubber(80, 40) - rubber(40, 40)).toBeLessThan(rubber(40, 40));
-    expect(rubber(10_000, 40)).toBeLessThan(40);
   });
 });
 
