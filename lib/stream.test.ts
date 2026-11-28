@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { readArray, StreamError } from "./stream";
+import { arraySplitter, readArray, StreamError } from "./stream";
 
 const FIXTURES = `${import.meta.dir}/../test/fixtures`;
 
@@ -53,6 +53,19 @@ describe("readArray", () => {
         await collect(streamOf(bytes.subarray(0, cut), bytes.subarray(cut))),
       ).toEqual(JSON.parse(text));
     }
+  });
+
+  it("splits one 20 MB element in linear time", () => {
+    const text = `[${JSON.stringify({ parts: ["y".repeat(20e6)] })}]`;
+    const split = arraySplitter();
+    const t0 = performance.now();
+    let n = 0;
+    // 8 KB chunks: a scan that copies the open element on each chunk took 2.7 s, a linear one 4 ms.
+    for (let i = 0; i < text.length; i += 8192)
+      n += split.push(text.slice(i, i + 8192)).length;
+    split.end();
+    expect(n).toBe(1);
+    expect(performance.now() - t0).toBeLessThan(500);
   });
 
   it("drops a UTF-8 byte order mark", async () => {
