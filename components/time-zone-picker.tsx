@@ -68,6 +68,8 @@ export function TimeZonePicker({
   const [up, setUp] = useState(false);
   /** Room in px on the side the list opens to; the list fits it. */
   const [room, setRoom] = useState(0);
+  /** A pointer opened the list, so it grows in; a key opens it at once. */
+  const [glide, setGlide] = useState(false);
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -98,13 +100,18 @@ export function TimeZonePicker({
       ?.scrollIntoView({ block: "nearest" });
   }, [active, results]);
 
-  /** Opens the list: down, or toward the larger room when it does not fit below. */
-  function openList() {
+  /**
+   * Opens the list: down, or toward the larger room when it does not fit below.
+   *
+   * @param pointer - true when a pointer opened it, so it grows in.
+   */
+  function openList(pointer = false) {
     const box = inputRef.current!.getBoundingClientRect();
     const below = window.innerHeight - box.bottom;
     const toUp = below < LIST_PX && box.top > below;
     setUp(toUp);
     setRoom(toUp ? box.top : below);
+    setGlide(pointer);
     // The zone is always in the list: zoneList adds the computer's zone.
     setActive(getNearest().findIndex((e) => e.zone === timeZone));
     setOpen(true);
@@ -203,8 +210,10 @@ export function TimeZonePicker({
           )}
           // Step 1: On focus, empty the field (the zone is the placeholder) and open
           // the list. Selecting the text fails in Safari: mouseup moves the caret.
-          onFocus={openList}
-          onClick={() => !open && openList()}
+          // A press (a mouse, or a tap's mousedown) opens it before the focus
+          // does, so only a key open skips the grow-in. A scroll sends no mousedown.
+          onMouseDown={() => !open && openList(true)}
+          onFocus={() => !open && openList()}
           onChange={(e) => {
             // Closed (the focus stays after a pick), the field shows the zone:
             // the typed text starts a new search, not one with the zone name.
@@ -229,7 +238,8 @@ export function TimeZonePicker({
         {open && (
           <div
             className={cn(
-              "absolute right-0 left-0 z-30 animate-tooltip-in overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-lg shadow-zinc-950/10 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/40",
+              "absolute right-0 left-0 z-30 overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-lg shadow-zinc-950/10 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/40",
+              glide && "animate-tooltip-in",
               (inline || compact) && "min-w-80",
               up
                 ? "bottom-full mb-1 origin-bottom"

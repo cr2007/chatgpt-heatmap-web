@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 
 /** How long a toast stays, in ms; an error gives more time to read. */
 const SHOW_MS = { success: 4000, error: 8000 } as const;
-/** Length of the leave transition, in ms. */
+/** Length of the leave transition, in ms: `--dur-micro` in app/globals.css. */
 const LEAVE_MS = 150;
 /** Movement (px) before a press becomes a swipe and picks its axis. */
 const LOCK_PX = 4;
@@ -211,7 +211,7 @@ function ToastItem({ toast }: { toast: Toast }) {
           ? "border-red-200 dark:border-red-900/60"
           : "border-zinc-200 dark:border-zinc-800",
         leaving
-          ? "translate-y-1 opacity-0 transition-[opacity,translate] duration-150 ease-in"
+          ? "translate-y-1 opacity-0 transition-[opacity,translate] duration-(--dur-micro) ease-out"
           : "animate-toast-in",
       )}
     >
