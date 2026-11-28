@@ -247,6 +247,16 @@ export function useCalendarSwipe(
       settle();
     }
 
+    /** Escape cancels a swipe: the calendar springs back, the release changes nothing. */
+    function key(e: KeyboardEvent) {
+      if (e.key !== "Escape" || !press) return;
+      const { locked } = press;
+      press = null;
+      if (!locked) return;
+      held.current = false;
+      settle();
+    }
+
     /** A mouse press on the calendar starts no text selection (WebKit starts
      *  one on the first move, before the swipe locks). */
     function select(e: Event) {
@@ -255,6 +265,7 @@ export function useCalendarSwipe(
 
     document.addEventListener("pointerdown", down);
     document.addEventListener("selectstart", select);
+    addEventListener("keydown", key);
     // The rest on the window: a press that loses its capture and ends
     // outside the area still ends, so the calendar never stays moved.
     addEventListener("pointermove", move);
@@ -263,6 +274,7 @@ export function useCalendarSwipe(
     return () => {
       document.removeEventListener("pointerdown", down);
       document.removeEventListener("selectstart", select);
+      removeEventListener("keydown", key);
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", end);
       removeEventListener("pointercancel", end);
