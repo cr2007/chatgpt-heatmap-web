@@ -425,13 +425,7 @@ export default function Home() {
       no prompts with a date, so there is nothing to draw.
     </p>
   );
-  const drop = (
-    <PageDrop
-      progress={upload.progress}
-      uploads={upload.uploads}
-      onFiles={upload.processFiles}
-    />
-  );
+  const drop = <PageDrop onFiles={upload.processFiles} />;
 
   // Step 4.2: A half-open foldable: the bar, the figures, the tabs and the day
   // pane on one screen half, the calendar on the other.
