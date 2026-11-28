@@ -165,7 +165,7 @@ export function useUpload({
 
   /** Ends the error shake. */
   const resetShake = useCallback(() => setIsShaking(false), []);
-  /** Removes the error: dismissed, or its export was removed. */
+  /** Removes the error, when an export is removed. */
   const clearError = useCallback(() => setError(""), []);
 
   /**
