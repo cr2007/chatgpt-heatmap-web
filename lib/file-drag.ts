@@ -12,7 +12,9 @@ export interface FileDrag {
 }
 
 /**
- * The drag ends this long (ms) after the last dragover.
+ * A backstop: the drag ends this long (ms) after the last dragover, when a
+ * lost dragleave keeps {@link depth} above 0 (a target that leaves the page
+ * sends none up to the window).
  *
  * @remarks
  * Real drags from a file manager (Chrome on Linux, logged 2026-11-11) send
@@ -25,6 +27,20 @@ const END_AFTER = 1000;
 let state: FileDrag = { active: false, count: 0 };
 const listeners = new Set<() => void>();
 let timer: ReturnType<typeof setTimeout> | undefined;
+/**
+ * Dragenters minus dragleaves of the file drag. Back at 0, the drag left the
+ * window or Escape cancelled it (the browser sends a dragleave to the last
+ * target). A count, not `relatedTarget`: Safari before WebKit 308850@main
+ * sends a dragleave with no `relatedTarget` on every move between elements.
+ */
+let depth = 0;
+
+/** Ends the drag at once. */
+function end() {
+  clearTimeout(timer);
+  depth = 0;
+  set({ active: false, count: 0 });
+}
 
 function set(next: FileDrag) {
   if (next.active === state.active && next.count === state.count) return;
@@ -38,10 +54,10 @@ const hasFiles = (e: DragEvent) =>
 // Step 1: dragenter and dragover with files mark the drag as active.
 function onDrag(e: DragEvent) {
   if (!hasFiles(e)) return;
-  // Step 1.1: Each dragover restarts a timer; the drag ends when it runs out (leaving
-  // the window or Escape fire no reliable event; Safari's dragleave has no target).
+  if (e.type === "dragenter") depth++;
+  // Step 1.1: Each event restarts the backstop timer (END_AFTER).
   clearTimeout(timer);
-  timer = setTimeout(() => set({ active: false, count: 0 }), END_AFTER);
+  timer = setTimeout(end, END_AFTER);
   set({ active: true, count: e.dataTransfer?.items.length ?? 0 });
   // Step 2: Outside a drop zone, refuse the drop (the cursor shows it), so the
   // browser never opens the file. A drop zone has accepted it on its way up.
@@ -51,6 +67,9 @@ function onDrag(e: DragEvent) {
   }
 }
 
+/** Ends the drag when it leaves the last element it was over ({@link depth}). */
+const onLeave = () => --depth > 0 || end();
+
 let started = false;
 /** Adds the window listeners once; every drop zone shares them. */
 function start() {
@@ -58,10 +77,10 @@ function start() {
   started = true;
   window.addEventListener("dragenter", onDrag);
   window.addEventListener("dragover", onDrag);
+  window.addEventListener("dragleave", onLeave);
   window.addEventListener("drop", (e) => {
     if (!e.defaultPrevented) e.preventDefault(); // Step 2: refuse the drop.
-    clearTimeout(timer);
-    set({ active: false, count: 0 });
+    end();
   });
 }
 
