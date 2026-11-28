@@ -1,6 +1,7 @@
 /**
- * Whether files are being dragged over the page, and how many. Browsers
- * show only the count and kind of the files before the drop (no names).
+ * Whether files are being dragged over the page, how many, and whether they
+ * can be exports. Browsers show only the kind and the MIME type of each item
+ * before the drop (no names).
  */
 
 /** The state of a file drag over the page. */
@@ -9,7 +10,33 @@ export interface FileDrag {
   active: boolean;
   /** Files in the drag; 0 when the browser does not say. */
   count: number;
+  /** False when a file cannot be an export (an image, a zip, a text file). */
+  ok: boolean;
 }
+
+/** What a drop zone says when {@link FileDrag.ok} is false. */
+export const NOT_JSON = "Only .json files can be read";
+
+/**
+ * Tells if a dragged item can be an export.
+ *
+ * @param i - One item of the drag.
+ * @returns True for a JSON type, or no type: a .json has none on some systems.
+ */
+const isJson = (i: DataTransferItem) => !i.type || i.type.includes("json");
+
+/** The file items of a drag; a file manager can add string items too. */
+const fileItems = (dt: DataTransfer | null) =>
+  Array.from(dt?.items ?? []).filter((i) => i.kind === "file");
+
+/**
+ * Tells if a drop zone can take the drag: files only, each one JSON.
+ *
+ * @param dt - The drag data of a dragover.
+ * @returns False for plain text, an image, a zip or a text file.
+ */
+export const canTake = (dt: DataTransfer | null) =>
+  !!dt?.types.includes("Files") && fileItems(dt).every(isJson);
 
 /**
  * A backstop: the drag ends this long (ms) after the last dragover, when a
@@ -24,7 +51,9 @@ export interface FileDrag {
  */
 const END_AFTER = 1000;
 
-let state: FileDrag = { active: false, count: 0 };
+/** No file drag. */
+const NONE: FileDrag = { active: false, count: 0, ok: true };
+let state = NONE;
 const listeners = new Set<() => void>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 /**
@@ -39,11 +68,16 @@ let depth = 0;
 function end() {
   clearTimeout(timer);
   depth = 0;
-  set({ active: false, count: 0 });
+  set(NONE);
 }
 
 function set(next: FileDrag) {
-  if (next.active === state.active && next.count === state.count) return;
+  if (
+    next.active === state.active &&
+    next.count === state.count &&
+    next.ok === state.ok
+  )
+    return;
   state = next;
   listeners.forEach((l) => l());
 }
@@ -58,7 +92,8 @@ function onDrag(e: DragEvent) {
   // Step 1.1: Each event restarts the backstop timer (END_AFTER).
   clearTimeout(timer);
   timer = setTimeout(end, END_AFTER);
-  set({ active: true, count: e.dataTransfer?.items.length ?? 0 });
+  const files = fileItems(e.dataTransfer);
+  set({ active: true, count: files.length, ok: files.every(isJson) });
   // Step 2: Outside a drop zone, refuse the drop (the cursor shows it), so the
   // browser never opens the file. A drop zone has accepted it on its way up.
   if (e.type === "dragover" && !e.defaultPrevented) {

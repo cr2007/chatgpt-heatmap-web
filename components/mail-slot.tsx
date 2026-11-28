@@ -7,7 +7,12 @@ import {
 } from "react";
 import { FileJson } from "lucide-react";
 import { cn, plural, splitName } from "@/lib/utils";
-import { getFileDrag, subscribeFileDrag } from "@/lib/file-drag";
+import {
+  canTake,
+  getFileDrag,
+  NOT_JSON,
+  subscribeFileDrag,
+} from "@/lib/file-drag";
 import {
   CARD,
   cardsFor,
@@ -73,7 +78,7 @@ export function MailSlot({
   const shown = progress ?? (drop && !error ? 1 : null);
   const isReading = shown !== null;
   // Step 1: Pick the phase: posting, reading, over, ready (files over the
-  // page) or idle.
+  // page), no (files that cannot be exports) or idle.
   const phase = drop
     ? "posting"
     : isReading
@@ -81,16 +86,20 @@ export function MailSlot({
       : isOver
         ? "over"
         : drag.active
-          ? "ready"
+          ? drag.ok
+            ? "ready"
+            : "no"
           : "idle";
-  const dragging = phase === "over" || phase === "ready";
+  const dragging =
+    phase !== "idle" && phase !== "reading" && phase !== "posting";
   const files = drag.count ? plural(drag.count, "file") : "the files";
 
   // Step 1.1: While files are dragged, the flap opens as they come near the zone.
   // The angle goes on the flap, once a frame; its CSS transition fills the gaps.
   useEffect(() => {
     const flap = slot.current?.querySelector<HTMLElement>(".mail-flap");
-    if (!flap || !drag.active || drop) return;
+    // Files that cannot be exports leave the flap shut.
+    if (!flap || !drag.active || !drag.ok || drop) return;
     let frame = 0;
     let x = 0;
     let y = 0;
@@ -116,7 +125,7 @@ export function MailSlot({
       window.removeEventListener("dragover", onDrag, true);
       flap.style.transform = "";
     };
-  }, [drag.active, drop]);
+  }, [drag.active, drag.ok, drop]);
 
   // Step 2.2: Draw one card per file and run the drop moment, before paint, so
   // a card never shows at the top-left corner.
@@ -194,6 +203,8 @@ export function MailSlot({
                 : "border-zinc-300 hover:border-zinc-400 dark:border-zinc-700 dark:hover:border-zinc-600",
         )}
         onDragOver={(e) => {
+          // Not taken: the window refuses it, so the cursor shows no copy.
+          if (!canTake(e.dataTransfer)) return;
           e.preventDefault();
           e.dataTransfer.dropEffect = "copy";
           setIsOver(true);
@@ -236,6 +247,8 @@ export function MailSlot({
               "Reading files..."
             ) : phase === "over" ? (
               `Release to read ${files}`
+            ) : phase === "no" ? (
+              NOT_JSON
             ) : dragging ? (
               `Drop ${files} here`
             ) : (
