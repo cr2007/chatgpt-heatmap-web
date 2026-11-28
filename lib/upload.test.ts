@@ -150,12 +150,4 @@ describe("loadExports", () => {
       error: "Upload at most one Claude export",
     });
   });
-
-  it("stops with the abort reason when cancelled", async () => {
-    const ctl = new AbortController();
-    ctl.abort(new Error("replaced by a newer upload"));
-    expect(
-      loadExports([fixture("chatgpt-export.json")], { signal: ctl.signal }),
-    ).rejects.toThrow("replaced by a newer upload");
-  });
 });

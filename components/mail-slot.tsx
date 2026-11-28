@@ -65,7 +65,7 @@ export function MailSlot({
   /** The upload error, or "" when there is none. */
   error: string;
   /** Reads the files; resolves true when they loaded. */
-  onFiles: (files: FileList) => Promise<boolean>;
+  onFiles: (files: ArrayLike<File>) => Promise<boolean>;
   /** True while cards are on their way in, so the page keeps this screen. */
   onPosting: (posting: boolean) => void;
 }) {
@@ -159,6 +159,8 @@ export function MailSlot({
   function take(list: FileList, x: number, y: number) {
     const all = Array.from(list);
     if (!all.length) return;
+    // Cards go in already: the read refuses the new files with a toast.
+    if (drop) return void onFiles(all);
     performance.mark("mail-drop");
     // A drop's file list is locked after the event: keep the files in a new list.
     const copy = new DataTransfer();
