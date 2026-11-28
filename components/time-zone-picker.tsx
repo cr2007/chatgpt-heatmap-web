@@ -21,6 +21,8 @@ const getNearest = () => (nearest ??= nearestFirst(getIndex()));
 
 /** Space in px the list needs below the field before it opens upward. */
 const LIST_ROOM = 320;
+/** Options drawn before a search: all 419 took 253 ms to open at 4x CPU. */
+const SHOWN = 60;
 
 /**
  * A searchable time zone field (the WAI-ARIA combobox pattern).
@@ -79,8 +81,12 @@ export function TimeZonePicker({
   // Typing ranks the zones (lib/time-zones.ts). The best one is active.
   const results = useMemo(() => {
     if (!open) return [];
-    return query.trim() ? searchZones(getIndex(), query) : getNearest();
-  }, [open, query]);
+    if (query.trim()) return searchZones(getIndex(), query);
+    // Step 2.1: Draw only the nearest zones, up to the picked one.
+    const near = getNearest();
+    const at = near.findIndex((e) => e.zone === timeZone);
+    return near.slice(0, Math.max(SHOWN, at + 1));
+  }, [open, query, timeZone]);
 
   // Keep the active option in view while the arrow keys move it.
   useEffect(() => {
