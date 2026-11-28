@@ -12,6 +12,20 @@ export const NOT_ARRAY = "expected a JSON array";
 export class StreamError extends Error {}
 
 /**
+ * Counts the backslashes that end at `end`, not looking before `lo`.
+ *
+ * @param text - The text to look in.
+ * @param end - The index of the last backslash to count.
+ * @param lo - The first index to look at.
+ * @returns The length of the run; an odd run escapes the next character.
+ */
+function backslashes(text: string, end: number, lo: number) {
+  let b = end;
+  while (b >= lo && text.charCodeAt(b) === 92) b--;
+  return end - b;
+}
+
+/**
  * Makes a splitter that finds the top-level elements of a JSON array text.
  *
  * @remarks
@@ -51,11 +65,8 @@ export function arraySplitter() {
     if (!chunk) return out; // a decoder can give "" (a cut character)
     let start = depth >= 2 ? 0 : -1; // index in chunk where the open element starts
     // Step 1: A backslash at the end of the last chunk escapes this first character.
-    let lo = 0; // the look-back for backslashes stops here
-    if (esc) {
-      esc = false;
-      lo = 1;
-    }
+    const lo = esc ? 1 : 0; // the look-back for backslashes stops here
+    esc = false;
     for (let i = lo; i < chunk.length; i++) {
       const c = chunk.charCodeAt(i);
       if (inStr) {
@@ -63,14 +74,10 @@ export function arraySplitter() {
         // the string unless an odd number of backslashes come before it.
         const quote = chunk.indexOf('"', i);
         if (quote === -1) {
-          let b = chunk.length - 1;
-          while (b >= lo && chunk.charCodeAt(b) === 92) b--;
-          esc = (chunk.length - 1 - b) % 2 === 1;
+          esc = backslashes(chunk, chunk.length - 1, lo) % 2 === 1;
           break;
         }
-        let b = quote - 1;
-        while (b >= lo && chunk.charCodeAt(b) === 92) b--;
-        if ((quote - 1 - b) % 2 === 0) inStr = false;
+        if (backslashes(chunk, quote - 1, lo) % 2 === 0) inStr = false;
         i = quote;
         continue;
       }
