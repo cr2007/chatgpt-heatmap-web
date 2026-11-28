@@ -114,7 +114,9 @@ function onDrag(e: DragEvent) {
 }
 
 /** Ends the drag when it leaves the last element it was over ({@link depth}). */
-const onLeave = () => --depth > 0 || end();
+function onLeave() {
+  if (--depth <= 0) end();
+}
 
 let started = false;
 /** Adds the window listeners once; every drop zone shares them. */

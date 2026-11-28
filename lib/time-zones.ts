@@ -152,7 +152,7 @@ const ABBREVIATIONS: Record<string, string[]> = {
   brt: ["America/Sao_Paulo"],
 };
 
-/** The zones of {@link ABBREVIATIONS}, resolved once (45 formatters). */
+/** The zones of {@link ABBREVIATIONS}, resolved once (40 formatters). */
 let common: Set<string> | undefined;
 
 /** Cities renamed after their zone got its name; both names find the zone. */

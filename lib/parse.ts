@@ -26,6 +26,7 @@ interface RawClaudeConversation {
 /** ChatGPT's launch day (UTC). No AI chat export has an earlier prompt, so an
  *  earlier time comes from a wrong clock or a broken file. */
 export const FIRST_PROMPT = Date.UTC(2022, 10, 30);
+
 /**
  * Counts the prompts of an export that do not count ({@link keep}).
  *
