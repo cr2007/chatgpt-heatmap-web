@@ -37,6 +37,8 @@ import type { LoadedExport, Provider } from "@/lib/types";
 import type { Exports as PartialExports } from "@/lib/upload";
 import { cn } from "@/lib/utils";
 import { loadTestData, type Exports } from "@/app/dev-data";
+import type { AgentPage } from "@/app/agent-tools";
+import { useThemeToggle } from "@/hooks/use-theme-toggle";
 
 /** Stable empty year list, so effects keyed on it do not rerun. */
 const NO_YEARS: number[] = [];
@@ -156,6 +158,9 @@ export default function Home() {
     [agg, dataYears],
   );
   const view = pickYearView(picked, dataYears);
+  // The year tabs' order; the calendar swipe and the agent tools use it too.
+  const order: YearView[] =
+    dataYears.length > 1 ? ["all", ...dataYears] : dataYears;
   const viewStats = useMemo(
     () => agg && (view === "all" ? allStats : summarize(agg.data, view)),
     [agg, allStats, view],
@@ -280,6 +285,34 @@ export default function Home() {
     onStream,
     onPosting: setPosting,
   });
+
+  // Step 2.1: A browser agent (WebMCP) gets tools that read the counts and
+  // change the view, the zone and the theme.
+  const theme = useThemeToggle();
+  const agentPage = useRef<AgentPage>(null);
+  useEffect(() => {
+    agentPage.current = {
+      views: () => order,
+      view: () => view,
+      pickView: (v) => pickView(v, "pointer"),
+      day: (d) => agg?.data[d],
+      timeZone: () => timeZone,
+      setTimeZone: changeTimeZone,
+      dark: () => theme.isDark,
+      toggleTheme: theme.toggle,
+    };
+  });
+  useEffect(() => {
+    if (!("modelContext" in document)) return;
+    const stop = new AbortController();
+    const page = new Proxy({} as AgentPage, {
+      get: (_, key: keyof AgentPage) => agentPage.current?.[key],
+    });
+    void import("@/app/agent-tools").then((m) =>
+      m.registerAgentTools(page, stop.signal),
+    );
+    return () => stop.abort();
+  }, []);
 
   const background = (
     <>
@@ -425,9 +458,6 @@ export default function Home() {
       />
     </div>
   );
-  // The calendar swipe goes through the views in the year tabs' order.
-  const order: YearView[] =
-    dataYears.length > 1 ? ["all", ...dataYears] : dataYears;
   const at = order.indexOf(view);
   const viewName = (v: YearView | undefined) =>
     v === undefined ? undefined : v === "all" ? "All years" : String(v);
