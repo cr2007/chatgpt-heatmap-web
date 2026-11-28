@@ -343,7 +343,10 @@ export function searchZones(
   // (Ranked below with the other matches: score 1.)
 
   // Step 2: An abbreviation ("IST") puts its zones first, in its own order.
-  const abbr = (ABBREVIATIONS[q] ?? []).map(canonical);
+  // Object.hasOwn: a query such as "constructor" must not read the prototype.
+  const abbr = Object.hasOwn(ABBREVIATIONS, q)
+    ? ABBREVIATIONS[q].map(canonical)
+    : [];
   const common = new Set(Object.values(ABBREVIATIONS).flat().map(canonical));
   // Step 3: Each zone gets the best score of its terms: 0 the same text, 1 a term
   // that starts with the query, 2 a word that does, 3 a term that holds it.
