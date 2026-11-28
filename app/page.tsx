@@ -45,12 +45,11 @@ const STREAM_EVERY = 1000;
  * Shows a loaded export as the bar shows it.
  *
  * @param e - The export, or null for none.
- * @returns The name, the files, the chat count and the prompt count (the
- *   heatmap's count); null for no export.
+ * @returns The files, the chat count and the prompt count (the heatmap's
+ *   count); null for no export.
  */
 const info = (e: LoadedExport | null) =>
   e && {
-    name: e.name,
     files: e.files,
     count: e.chats.length,
     prompts: e.chats.reduce((n, c) => n + c.times.length, 0),

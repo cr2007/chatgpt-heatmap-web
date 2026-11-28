@@ -5,8 +5,6 @@ import type { Provider } from "@/lib/types";
 
 /** A loaded export of one provider, as the file list shows it. */
 export interface LoadedInfo {
-  /** The file name to show. */
-  name: string;
   /** Chats in the export. */
   count: number;
   /** Prompts that count on the heatmap (the README count rule). */
