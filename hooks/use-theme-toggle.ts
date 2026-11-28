@@ -64,6 +64,12 @@ apply(); // At import, before React's first render, so the first paint is right.
 systemDark.addEventListener("change", () => {
   if (preference === "system") apply();
 });
+// A flip in another tab of the app reaches this one. Another key changes
+// nothing: apply() draws the same theme again.
+window.addEventListener("storage", () => {
+  preference = readPreference();
+  apply();
+});
 
 /**
  * Flips between light and dark.

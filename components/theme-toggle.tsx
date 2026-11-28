@@ -22,6 +22,7 @@ export function ThemeToggle() {
       id="theme-toggle"
       aria-label={label}
       title={`${label} (D)`}
+      aria-keyshortcuts="D"
       onClick={toggle}
       className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-zinc-200 bg-white shadow-xs transition-[background-color,scale] duration-150 hover:bg-zinc-100 active:scale-[0.97] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent dark:border-zinc-800 dark:bg-zinc-950 dark:hover:bg-zinc-800"
     >
