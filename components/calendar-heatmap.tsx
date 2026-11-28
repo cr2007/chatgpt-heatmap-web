@@ -236,6 +236,8 @@ export function CalendarHeatmap({
   // A new view closes floating details: their day may not be in it (a pane keeps it).
   const view = `${startYear}-${endYear}`;
   const tip = pane || shownTip?.view === view ? shownTip : null;
+  // Forget them too, or a return to their view would open them again.
+  if (shownTip && !tip) setTip(null);
   const layout = useMemo(
     () =>
       layoutCalendar(startYear, endYear, vertical, {
