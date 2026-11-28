@@ -140,6 +140,9 @@ describe("zoneLabel", () => {
     expect(zoneLabel("Asia/Calcutta")).toBe("Asia/Kolkata");
     expect(zoneLabel("Asia/Saigon")).toBe("Asia/Ho Chi Minh");
     expect(zoneLabel("America/Port_of_Spain")).toBe("America/Port of Spain");
+    expect(zoneLabel("America/North_Dakota/New_Salem")).toBe(
+      "America/North Dakota/New Salem",
+    );
     expect(zoneLabel("UTC")).toBe("UTC");
   });
 });

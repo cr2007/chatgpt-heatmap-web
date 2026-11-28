@@ -176,14 +176,13 @@ const titleCase = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase());
  * not show a name that the user did not pick.
  *
  * @param zone - An IANA zone name, maybe a legacy one.
- * @returns For example "Asia/Kolkata" for Asia/Calcutta, "America/Port of
- *   Spain" for America/Port_of_Spain.
+ * @returns For example "Asia/Kolkata" for Asia/Calcutta, "America/North
+ *   Dakota/New Salem" for America/North_Dakota/New_Salem.
  */
 export function zoneLabel(zone: string): string {
-  const parts = zone.split("/");
-  const city = parts.at(-1)!.replaceAll("_", " ");
-  const renamed = RENAMED[city.toLowerCase()];
-  parts[parts.length - 1] = renamed ? titleCase(renamed) : city;
+  const parts = zone.replaceAll("_", " ").split("/");
+  const renamed = RENAMED[parts.at(-1)!.toLowerCase()];
+  if (renamed) parts[parts.length - 1] = titleCase(renamed);
   return parts.join("/");
 }
 
