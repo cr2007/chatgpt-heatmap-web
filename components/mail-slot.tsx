@@ -7,6 +7,7 @@ import {
 } from "react";
 import { FileJson } from "lucide-react";
 import { cn, plural, splitName } from "@/lib/utils";
+import { FileInput } from "@/components/add-export";
 import {
   canTake,
   getFileDrag,
@@ -156,21 +157,15 @@ export function MailSlot({
    * @param y - where the cards start, in client px
    * @see {@link insertCards}
    */
-  function take(list: FileList, x: number, y: number) {
-    const all = Array.from(list);
+  function take(all: File[], x: number, y: number) {
     if (!all.length) return;
     // Cards go in already: the read refuses the new files with a toast.
     if (drop) return void onFiles(all);
     performance.mark("mail-drop");
-    // A drop's file list is locked after the event: keep the files in a new list.
-    const copy = new DataTransfer();
-    all.forEach((f) => copy.items.add(f));
     // Step 2.1.1: The read starts one frame later, so the cards show at once. It
     // steers the moment: loaded pushes the last card in, failed slides it out.
     const read = new Promise<boolean>((resolve) =>
-      requestAnimationFrame(() =>
-        setTimeout(() => resolve(onFiles(copy.files))),
-      ),
+      requestAnimationFrame(() => setTimeout(() => resolve(onFiles(all)))),
     );
     setDrop({
       id: performance.now(),
@@ -219,7 +214,8 @@ export function MailSlot({
         onDrop={(e) => {
           e.preventDefault();
           setIsOver(false);
-          take(e.dataTransfer.files, e.clientX, e.clientY);
+          // A copy: the drop's file list can be emptied after the event.
+          take(Array.from(e.dataTransfer.files), e.clientX, e.clientY);
         }}
       >
         <span className="flex flex-col items-center rounded-[10px] bg-white px-6 pt-5 pb-5.5 text-center dark:bg-zinc-900">
@@ -289,21 +285,14 @@ export function MailSlot({
             )}
           </span>
         </span>
-        <input
+        <FileInput
           id={inputId}
-          type="file"
-          accept="application/json,.json"
-          multiple
-          className="sr-only"
-          onChange={(e) => {
-            const input = e.currentTarget;
+          onFiles={(files) => {
             const hole = slot
               .current!.querySelector(".mail-hole")!
               .getBoundingClientRect();
             // A picked file starts above the box, as if held over it.
-            if (input.files?.length)
-              take(input.files, hole.left + hole.width / 2, hole.top - 40);
-            input.value = ""; // so picking the same file again fires onChange
+            take(files, hole.left + hole.width / 2, hole.top - 40);
           }}
         />
       </label>

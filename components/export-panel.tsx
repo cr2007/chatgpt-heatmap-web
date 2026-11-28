@@ -33,7 +33,7 @@ export function ExportPanel({
   /** Share of bytes read (0 to 1), or null when idle. */
   progress: number | null;
   /** Reads the picked files. */
-  onFiles: (files: FileList) => Promise<unknown>;
+  onFiles: (files: File[]) => unknown;
   /** The IANA time zone that buckets the days. */
   timeZone: string;
   /** Sets the time zone. */
