@@ -112,6 +112,19 @@ function ToastItem({ toast }: { toast: Toast }) {
     };
   }, [start]);
 
+  /**
+   * Closes the toast from one of its buttons.
+   *
+   * @remarks
+   * A key press (`detail` 0) moves the focus to the page content, so it
+   * does not fall to the body as the toast goes.
+   */
+  const close = (e: React.MouseEvent) => {
+    if (!e.detail)
+      document.getElementById("main-content")?.focus({ preventScroll: true });
+    setLeaving(true);
+  };
+
   // Step 2: When the time is up (or on dismiss), play the leave transition,
   // then remove the toast.
   useEffect(() => {
@@ -243,9 +256,9 @@ function ToastItem({ toast }: { toast: Toast }) {
       {toast.action && (
         <button
           type="button"
-          onClick={() => {
+          onClick={(e) => {
             toast.action?.run();
-            setLeaving(true);
+            close(e);
           }}
           className="-my-1 shrink-0 rounded px-1.5 py-1 font-medium text-accent-ink transition-colors hover:bg-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent dark:hover:bg-zinc-800"
         >
@@ -255,7 +268,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       <button
         type="button"
         aria-label="Dismiss notification"
-        onClick={() => setLeaving(true)}
+        onClick={close}
         className="-m-1 shrink-0 rounded p-1 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
       >
         <X aria-hidden="true" className="size-3.5" />
