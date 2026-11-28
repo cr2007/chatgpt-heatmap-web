@@ -172,11 +172,16 @@ export function DaySheet({
   } | null>(null);
 
   // A sheet taller than its room (a phone on its side, a busy day) scrolls:
-  // then only its top edge takes the swipe down, and the rest scrolls.
-  useLayoutEffect(() => {
-    const el = ref.current;
-    el?.toggleAttribute("data-scrolls", el.scrollHeight > el.clientHeight + 1);
-  });
+  // then only its top edge takes the swipe down, and the rest scrolls. Its
+  // size changes with the day, the height cap and an opened list.
+  useEffect(() => {
+    const el = ref.current!;
+    const fit = new ResizeObserver(() =>
+      el.toggleAttribute("data-scrolls", el.scrollHeight > el.clientHeight + 1),
+    );
+    fit.observe(el);
+    return () => fit.disconnect();
+  }, []);
 
   // Escape closes it, as it closes the floating card.
   useEffect(() => {
