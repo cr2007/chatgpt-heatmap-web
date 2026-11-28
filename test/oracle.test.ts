@@ -47,7 +47,8 @@ const JQ_STATS = `to_entries | {
 
 const TIME_ZONES = ["UTC", "America/New_York", "Asia/Kolkata"];
 const FIXTURES = `${import.meta.dir}/fixtures`;
-const hasJq = Bun.which("jq") !== null;
+/** Skip the jq checks only on a computer with no jq; in CI they must run, so a missing jq fails. */
+const skipJq = Bun.which("jq") === null && !process.env.CI;
 
 /** Runs a jq program on a file with the given TZ and returns its JSON (a day map by default). */
 async function jqCounts<T = Record<string, number>>(
@@ -92,7 +93,7 @@ const files = [
   ...(process.env.CONVERSATIONS_JSON ? [process.env.CONVERSATIONS_JSON] : []),
 ];
 
-describe.skipIf(!hasJq)("app counts match jq", () => {
+describe.skipIf(skipJq)("app counts match jq", () => {
   for (const file of files) {
     for (const tz of TIME_ZONES) {
       test(`${file.split("/").pop()} in ${tz}`, async () => {
@@ -108,7 +109,7 @@ describe.skipIf(!hasJq)("app counts match jq", () => {
 
 // The export chip's hover shows the prompts of each export: the sum of its
 // chats' prompt times, so the same rule as the cells.
-describe.skipIf(!hasJq)("export prompt count matches jq", () => {
+describe.skipIf(skipJq)("export prompt count matches jq", () => {
   for (const file of files) {
     test(file.split("/").pop()!, async () => {
       const raw = await Bun.file(file).json();
@@ -123,7 +124,7 @@ describe.skipIf(!hasJq)("export prompt count matches jq", () => {
   }
 });
 
-describe.skipIf(!hasJq)("figures match jq", () => {
+describe.skipIf(skipJq)("figures match jq", () => {
   for (const file of files) {
     for (const tz of TIME_ZONES) {
       test(`${file.split("/").pop()} in ${tz}`, async () => {
