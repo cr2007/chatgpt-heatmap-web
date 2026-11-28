@@ -241,6 +241,7 @@ export function TimeZonePicker({
               // Chrome puts a scrolling box in the Tab order; Tab must leave
               // the field for the next control, not land in the list as it closes.
               tabIndex={-1}
+              hidden={!results.length}
               className="max-h-72 overflow-y-auto overscroll-contain p-1"
             >
               {results.map((e, i) => (
@@ -272,11 +273,15 @@ export function TimeZonePicker({
                       {e.city}
                     </span>
                     {/* The country, or the area for UTC; not twice for a
-                        city-state ("Qatar Qatar"). */}
+                        city-state ("Qatar Qatar"). The space keeps the name
+                        "Kolkata India", not "KolkataIndia". */}
                     {(e.country || e.area) && e.country !== e.city && (
-                      <span className="ml-1.5 text-zinc-600 dark:text-zinc-400">
-                        {e.country || e.area}
-                      </span>
+                      <>
+                        {" "}
+                        <span className="text-zinc-600 dark:text-zinc-400">
+                          {e.country || e.area}
+                        </span>
+                      </>
                     )}
                     <span className="block truncate text-xs text-zinc-600 dark:text-zinc-400">
                       {e.long}
@@ -294,13 +299,14 @@ export function TimeZonePicker({
                   />
                 </li>
               ))}
-              {results.length === 0 && (
-                <li className="px-2.5 py-3 text-sm text-zinc-500 dark:text-zinc-400">
-                  No time zone matches "{query.trim()}". Try a city, a time name
-                  such as "Pacific Time", or an offset such as +5:30.
-                </li>
-              )}
             </ul>
+            {/* Outside the listbox: a listbox holds only options. */}
+            {results.length === 0 && (
+              <p className="p-4 text-sm text-zinc-500 dark:text-zinc-400">
+                No time zone matches "{query.trim()}". Try a city, a time name
+                such as "Pacific Time", or an offset such as +5:30.
+              </p>
+            )}
           </div>
         )}
         {/* Tells screen reader users how many zones match. */}
