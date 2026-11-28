@@ -212,6 +212,8 @@ export function CalendarHeatmap({
   /** The kind of a pointer press under way, so the focus it gives is not taken for the keyboard's. */
   const pressedWith = useRef("");
   const pressTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** The keyboard opened the sheet, so focus moves into it. */
+  const keyOpened = useRef(false);
   useEffect(() => () => clearTimeout(pressTimer.current), []);
   /** The day that keeps the tab stop; null means the latest day with prompts. */
   const [active, setActive] = useState<string | null>(null);
@@ -375,6 +377,8 @@ export function CalendarHeatmap({
    *
    * Arrow keys move by a day along a week and by a week across weeks; Home
    * and End go to the first and last drawn day; Escape hides the details.
+   * Enter or Space opens the day in the sheet (or the pane), as a tap does,
+   * and focus moves into the sheet.
    *
    * @param e - A key press on a focused cell.
    * @see https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/ for the
@@ -386,6 +390,11 @@ export function CalendarHeatmap({
     const day = (e.target as Element).getAttribute("data-day");
     if (!day) return;
     if (e.key === "Escape") return show(null);
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      keyOpened.current = !pane;
+      return showAtCell(day, e.target as Element, true, true);
+    }
     const along = vertical
       ? ["ArrowLeft", "ArrowRight"]
       : ["ArrowUp", "ArrowDown"];
@@ -507,6 +516,11 @@ export function CalendarHeatmap({
   }, [sheetId]);
   // A sheet that opens over its cell scrolls the page, so the cell stays in view.
   const sheetFor = tip?.sheet ? tip.day : null;
+  useEffect(() => {
+    if (!tip?.sheet || !keyOpened.current) return;
+    keyOpened.current = false;
+    document.getElementById(sheetId)?.focus({ preventScroll: true });
+  }, [tip, sheetId]);
   useEffect(() => {
     const sheet = sheetFor && document.getElementById(sheetId);
     const cell = svgRef.current?.querySelector(`[data-day="${sheetFor}"]`);

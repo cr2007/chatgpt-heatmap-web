@@ -241,11 +241,13 @@ export function DaySheet({
       aria-labelledby={`${id}-date`}
       data-open={open || undefined}
       inert={!open}
+      // Enter on a day moves focus here; the sheet names itself with its date.
+      tabIndex={-1}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={(e) => end(e, false)}
       onPointerCancel={(e) => end(e, true)}
-      className="day-sheet fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[70dvh] w-full max-w-lg overflow-hidden overscroll-contain rounded-t-2xl border border-b-0 border-zinc-200 bg-white px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-zinc-900 shadow-[0_-8px_32px_-12px] shadow-zinc-950/20 select-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-50 dark:shadow-black/60"
+      className="day-sheet fixed inset-x-0 outline-hidden bottom-0 z-50 mx-auto max-h-[70dvh] w-full max-w-lg overflow-hidden overscroll-contain rounded-t-2xl border border-b-0 border-zinc-200 bg-white px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-zinc-900 shadow-[0_-8px_32px_-12px] shadow-zinc-950/20 select-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-50 dark:shadow-black/60"
     >
       <span data-grab aria-hidden="true" className="-mx-5 block pt-0 pb-2">
         <span className="mx-auto block h-1 w-9 rounded-full bg-zinc-300 dark:bg-zinc-700" />
