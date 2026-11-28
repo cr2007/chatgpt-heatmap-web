@@ -576,6 +576,15 @@
   .year-tabs[data-keys]:has(input:checked:focus) .year-pill {
     outline-color: CanvasText;
   }
+  /* The active time zone option: its grey fill is forced away. */
+  [aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  /* The upload progress line (components/app-bar.tsx). */
+  #app-bar > [aria-hidden] {
+    background-color: Highlight;
+  }
 }
 
 /* Heatmap cells. `--t` is the cell's place in the date range, 0 to 1, so
