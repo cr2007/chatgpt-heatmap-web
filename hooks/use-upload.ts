@@ -4,6 +4,9 @@ import { PROVIDERS } from "@/lib/providers";
 import { loadExports, type Exports, type UploadFile } from "@/lib/upload";
 import { plural } from "@/lib/utils";
 
+/** Shown when files come while a read runs. */
+const BUSY = "Still reading the last files. Add the new ones when it is done.";
+
 /** What {@link readUpload} reports to: the page and the upload state. */
 export interface UploadHandlers {
   /** The share of bytes read (0 to 1). */
@@ -21,25 +24,20 @@ export interface UploadHandlers {
  * and a toast per provider, or the error.
  *
  * @remarks
- * Kept apart from the hook so a test can run two uploads that overlap. An
- * upload that a newer one cancelled reports nothing, because the newer one
- * owns the state now.
+ * Kept apart from the hook so a test can run it without React.
  *
  * @param files - The dropped or picked files.
- * @param signal - Aborts when a newer upload starts.
  * @param h - Where the results go ({@link UploadHandlers}).
- * @returns True when the exports loaded; false on an error or a cancel.
+ * @returns True when the exports loaded; false on an error.
  * @see {@link loadExports}, which reads the files.
  */
 export async function readUpload(
   files: UploadFile[],
-  signal: AbortSignal,
   h: UploadHandlers,
 ): Promise<boolean> {
   try {
     // Step 1: Stream the files; each progress step shows the partial result.
     const result = await loadExports(files, {
-      signal,
       onProgress: (fraction, partial) => {
         h.onProgress(fraction);
         h.onStream(partial);
@@ -74,7 +72,6 @@ export async function readUpload(
     }
     return true;
   } catch (e) {
-    if (signal.aborted) return false; // the newer upload owns the state now
     h.onStream(null);
     h.showError(
       `Could not read the file: ${e instanceof Error ? e.message : String(e)}`,
@@ -105,8 +102,8 @@ export function useUpload({
   const [progress, setProgress] = useState<number | null>(null);
   /** Counts uploads, so each one gets a fresh progress line. */
   const [uploads, setUploads] = useState(0);
-  /** Cancels the upload in progress when a newer one starts. */
-  const uploadRef = useRef<AbortController | null>(null);
+  /** True while a read runs; new files wait for it to end. */
+  const reading = useRef(false);
 
   /**
    * Shows an error by the drop zone (it stays) and as a toast (it is
@@ -126,31 +123,36 @@ export function useUpload({
   /**
    * Streams every dropped or picked file and hands the result to the page.
    *
+   * @remarks
+   * While a read runs, new files are refused with a toast, and the read
+   * goes on: it can be a large file, and the user drops the new files again.
+   *
    * @param fileList - The dropped or picked files.
    * @returns True when the exports loaded (the mail slot pushes its card
-   *   in), false on an error or a newer upload.
+   *   in), false on an error or while another read runs.
    */
   const processFiles = useCallback(
-    async (fileList: FileList): Promise<boolean> => {
-      // Step 1: Cancel an older upload that is still running.
-      uploadRef.current?.abort(
-        new DOMException("A newer upload started", "AbortError"),
-      );
-      const upload = new AbortController();
-      uploadRef.current = upload;
+    async (fileList: ArrayLike<File>): Promise<boolean> => {
+      // Step 1: Keep a read that runs.
+      if (reading.current) {
+        toast("error", BUSY);
+        return false;
+      }
+      reading.current = true;
       setError("");
       setProgress(0);
       setUploads((n) => n + 1);
       // Step 2: Read and report it (`readUpload`).
       try {
-        return await readUpload(Array.from(fileList), upload.signal, {
+        return await readUpload(Array.from(fileList), {
           onProgress: setProgress,
           onStream,
           onLoad,
           showError,
         });
       } finally {
-        if (uploadRef.current === upload) setProgress(null);
+        reading.current = false;
+        setProgress(null);
       }
     },
     [onLoad, onStream, showError],

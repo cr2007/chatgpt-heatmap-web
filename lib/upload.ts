@@ -75,34 +75,27 @@ function toExports(states: FileState[]): Exports {
  * skipped, so the same file twice does not count twice.
  *
  * @param files - The picked or dropped files.
- * @param options - `signal` cancels the read; `onProgress` ({@link OnProgress})
- *   gets the share of bytes read (0 to 1) and the partial result, at most
- *   every 200 ms ({@link PROGRESS_EVERY}).
+ * @param options - `onProgress` ({@link OnProgress}) gets the share of bytes
+ *   read (0 to 1) and the partial result, at most every 200 ms
+ *   ({@link PROGRESS_EVERY}).
  * @returns The exports, or the first error; one failed file stops the rest.
- * @throws The signal's reason when `signal` aborts.
  * @throws A read error that is not a {@link StreamError}.
- * @defaultValue `options` is `{}`: no cancel and no progress.
+ * @defaultValue `options` is `{}`: no progress.
  * @see {@link readArray}, which streams each file.
  */
 export async function loadExports(
   files: UploadFile[],
-  {
-    signal,
-    onProgress,
-  }: { signal?: AbortSignal; onProgress?: OnProgress } = {},
+  { onProgress }: { onProgress?: OnProgress } = {},
 ): Promise<ReadResult> {
   // Step 1: Set up one state per file and a stop signal.
-  signal?.throwIfAborted();
   const total = files.reduce((n, f) => n + f.size, 0) || 1;
   const states: FileState[] = files.map((f) => ({
     name: f.name?.split("/").pop() || "file",
     chats: [],
     bytes: 0,
   }));
-  // Stops every file when one fails or the caller aborts.
+  // Stops every file when one fails.
   const stop = new AbortController();
-  const onAbort = () => stop.abort(signal?.reason);
-  signal?.addEventListener("abort", onAbort, { once: true });
   let failure: string | undefined;
   /** The ChatGPT `conversation_id`s that this batch read. */
   const seen = new Set<unknown>();
@@ -177,7 +170,7 @@ export async function loadExports(
         }
       }
     } catch (e) {
-      if (stop.signal.aborted) return; // another file failed, or the caller aborted
+      if (stop.signal.aborted) return; // another file failed
       if (e instanceof StreamError)
         return `${s.name}: ${e.message === NOT_ARRAY ? NOT_CONVERSATIONS : e.message}`;
       throw e;
@@ -186,25 +179,20 @@ export async function loadExports(
   }
 
   // Step 2: Stream all files at once (`readOne`); the first failure stops all.
-  try {
-    await Promise.all(
-      files.map(async (file, i) => {
-        // A read that throws stops the other files too.
-        const error = await readOne(file, states[i]).catch((e: unknown) => {
-          stop.abort();
-          throw e;
-        });
-        if (error && !failure) {
-          failure = error;
-          stop.abort();
-        }
-      }),
-    );
-  } finally {
-    signal?.removeEventListener("abort", onAbort);
-  }
+  await Promise.all(
+    files.map(async (file, i) => {
+      // A read that throws stops the other files too.
+      const error = await readOne(file, states[i]).catch((e: unknown) => {
+        stop.abort();
+        throw e;
+      });
+      if (error && !failure) {
+        failure = error;
+        stop.abort();
+      }
+    }),
+  );
   // Step 3: Return the first failure, or the merged exports.
-  if (signal?.aborted) throw signal.reason;
   if (failure) return { ok: false, error: failure };
   const exports = toExports(states);
   onProgress?.(1, exports);
