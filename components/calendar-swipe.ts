@@ -249,10 +249,8 @@ export function useCalendarSwipe(
 
     /** Escape cancels a swipe: the calendar springs back, the release changes nothing. */
     function key(e: KeyboardEvent) {
-      if (e.key !== "Escape" || !press) return;
-      const { locked } = press;
+      if (e.key !== "Escape" || !press?.locked) return;
       press = null;
-      if (!locked) return;
       held.current = false;
       settle();
     }

@@ -164,7 +164,7 @@ export function DaySheet({
   id: string;
   /** The sheet shows; false slides it out. */
   open: boolean;
-  /** Closes the sheet (the button, Escape or a swipe down). */
+  /** Closes the sheet (the button or a swipe down; the calendar handles Escape). */
   onClose: () => void;
 }) {
   const ref = useRef<HTMLElement>(null);
@@ -186,14 +186,6 @@ export function DaySheet({
     fit.observe(el);
     return () => fit.disconnect();
   }, []);
-
-  // Escape closes it, as it closes the floating card.
-  useEffect(() => {
-    if (!open) return;
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", key);
-    return () => document.removeEventListener("keydown", key);
-  }, [open, onClose]);
 
   // Step 1: A press anywhere but the close button may become a swipe down.
   function onPointerDown(e: React.PointerEvent<HTMLElement>) {
@@ -365,7 +357,7 @@ function ChatList({
           ) : (
             // The sheet and the pane can show every chat of the day.
             <details>
-              <summary className="w-fit cursor-pointer touch-manipulation rounded-sm transition-colors duration-(--dur-micro) ease-out select-none hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden dark:hover:text-zinc-100">
+              <summary className="cursor-pointer rounded-sm hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden dark:hover:text-zinc-100">
                 {more}
               </summary>
               <ul className="mt-0.5 space-y-0.5">
