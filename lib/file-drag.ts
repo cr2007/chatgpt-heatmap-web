@@ -4,6 +4,8 @@
  * before the drop (no names).
  */
 
+import { plural } from "./utils";
+
 /** The state of a file drag over the page. */
 export interface FileDrag {
   /** True while files are over the page. */
@@ -13,6 +15,15 @@ export interface FileDrag {
   /** False when a file cannot be an export (an image, a zip, a text file). */
   ok: boolean;
 }
+
+/**
+ * Names the dragged files for a drop zone's text.
+ *
+ * @param count - {@link FileDrag.count}; 0 when the browser does not say.
+ * @returns "2 files", or "the files" for 0.
+ */
+export const fileWord = (count: number) =>
+  count ? plural(count, "file") : "the files";
 
 /** What a drop zone says when {@link FileDrag.ok} is false. */
 export const NOT_JSON = "Only .json files can be read";

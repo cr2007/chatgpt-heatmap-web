@@ -55,7 +55,6 @@ function Chip({
     >
       <button
         type="button"
-        aria-expanded={pinned}
         onClick={() => setPinned((v) => !v)}
         className="flex h-full items-center gap-2 rounded-full pr-1.5 pl-3 font-medium outline-hidden transition-[scale] duration-(--dur-press) ease-out focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.97]"
       >

@@ -1,8 +1,9 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { Upload } from "lucide-react";
-import { cn, plural } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import {
   canTake,
+  fileWord,
   getFileDrag,
   NOT_JSON,
   subscribeFileDrag,
@@ -44,7 +45,7 @@ export function DropZone({
       : isDragging
         ? "over"
         : "ready";
-  const files = drag.count ? plural(drag.count, "file") : "the files";
+  const files = fileWord(drag.count);
 
   // Step 2: Files over the zone: a soft accent well follows the pointer and the
   // content leans toward it. CSS variables, once a frame, so no React render.
@@ -121,7 +122,8 @@ export function DropZone({
           )}
           strokeWidth={1.5}
         />
-        <p aria-live="polite" className="text-lg font-semibold">
+        {/* Not a live region: it comes with its text (components/page-drop.tsx). */}
+        <p className="text-lg font-semibold">
           {phase === "no"
             ? NOT_JSON
             : phase === "ready"
