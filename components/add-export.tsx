@@ -201,11 +201,20 @@ export function AddExport({
         ) : (
           <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
         )}
-        <span aria-live="polite" className="tabular-nums">
+        <span className="tabular-nums">
           {reading ? `Reading ${Math.round(progress * 100)}%` : "Add export"}
         </span>
         <FileInput id="add-export-file" onFiles={onFiles} />
       </label>
+      {/* Step 1.1: A progress element, not a live region that says each step.
+          Outside the label, which may hold no other form control. */}
+      {reading && (
+        <progress
+          aria-label="Reading files"
+          className="sr-only"
+          value={progress}
+        />
+      )}
       {HAS_POPOVER && (
         <button
           ref={help}

@@ -6,10 +6,11 @@ import {
   useSyncExternalStore,
 } from "react";
 import { FileJson } from "lucide-react";
-import { cn, plural, splitName } from "@/lib/utils";
+import { cn, splitName } from "@/lib/utils";
 import { FileInput } from "@/components/add-export";
 import {
   canTake,
+  fileWord,
   getFileDrag,
   NOT_JSON,
   subscribeFileDrag,
@@ -93,7 +94,7 @@ export function MailSlot({
           : "idle";
   const dragging =
     phase !== "idle" && phase !== "reading" && phase !== "posting";
-  const files = drag.count ? plural(drag.count, "file") : "the files";
+  const files = fileWord(drag.count);
 
   // Step 1.1: While files are dragged, the flap opens as they come near the zone.
   // The angle goes on the flap, once a frame; its CSS transition fills the gaps.
