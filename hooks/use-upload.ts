@@ -98,8 +98,8 @@ export async function readUpload(
  *   results, then null. `onPosting` gets true while cards go into the post
  *   box.
  * @returns The progress (0 to 1, or null when idle), the upload count, the
- *   error text, the shake state with `resetShake`, `processFiles`, and
- *   `onPosting` for the post box.
+ *   error text with `clearError`, the shake state with `resetShake`,
+ *   `processFiles`, and `onPosting` for the post box.
  * @see {@link readUpload}, which reads and reports one upload.
  */
 export function useUpload({
@@ -166,6 +166,8 @@ export function useUpload({
 
   /** Ends the error shake. */
   const resetShake = useCallback(() => setIsShaking(false), []);
+  /** Removes the error: dismissed, or its export was removed. */
+  const clearError = useCallback(() => setError(""), []);
 
   /**
    * Streams every dropped or picked file and hands the result to the page.
@@ -210,6 +212,7 @@ export function useUpload({
     progress,
     uploads,
     error,
+    clearError,
     isShaking,
     resetShake,
     processFiles,

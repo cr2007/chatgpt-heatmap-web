@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeftRight, FlaskConical } from "lucide-react";
+import { ArrowLeftRight, FlaskConical, X } from "lucide-react";
 import { AddExport } from "@/components/add-export";
 import { AppBar } from "@/components/app-bar";
 import { CalendarHeatmap } from "@/components/calendar-heatmap";
@@ -194,12 +194,14 @@ export default function Home() {
     return old;
   };
   /**
-   * Removes the export of one provider; the toast says so and has Undo.
+   * Removes the export of one provider; the toast says so and has Undo. An
+   * upload error goes too, so the welcome screen does not show an old one.
    *
    * @param provider - "chatgpt" or "claude".
    */
   const clearExport = (provider: Provider) => {
     const old = exports[provider];
+    upload.clearError();
     setExports((prev) => ({ ...prev, [provider]: null }));
     toast("success", `${providerInfo(provider).label} export removed`, {
       label: "Undo",
@@ -446,6 +448,26 @@ export default function Home() {
     </p>
   );
   const drop = <PageDrop onFiles={upload.processFiles} />;
+  // An upload error stays readable after its toast leaves (the toast
+  // announces it, so no alert role here).
+  const uploadError = upload.error && (
+    <p
+      id="upload-error"
+      className="flex items-start gap-2 text-sm wrap-anywhere text-red-600 dark:text-red-400"
+    >
+      {upload.error}
+      <button
+        type="button"
+        onClick={upload.clearError}
+        aria-label="Dismiss the error"
+        title="Dismiss the error"
+        // The ::before widens the hit area to 40 px without a bigger icon.
+        className="relative ml-auto grid size-6 shrink-0 place-items-center rounded-full text-zinc-500 transition-[background-color,color,scale] duration-(--dur-micro) ease-out before:absolute before:-inset-2 before:content-[''] hover:bg-zinc-100 hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden active:scale-[0.92] dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
+      >
+        <X aria-hidden="true" size={14} />
+      </button>
+    </p>
+  );
 
   // Step 4.2: A half-open foldable: the bar, the figures, the tabs and the day
   // pane on one screen half, the calendar on the other.
@@ -464,6 +486,7 @@ export default function Home() {
               aria-busy={streaming !== null}
               className="flex flex-col gap-5 px-5 pt-6 pb-8 outline-hidden"
             >
+              {uploadError}
               {ready ? (
                 <>
                   {figures}
@@ -516,6 +539,7 @@ export default function Home() {
         aria-busy={streaming !== null}
         className="mx-auto flex w-full max-w-6xl flex-1 animate-fade-slide-up touch-pan-y touch-pinch-zoom flex-col gap-5 px-5 pt-8 pb-16 outline-hidden sm:px-8"
       >
+        {uploadError}
         {ready ? (
           <>
             {figures}
