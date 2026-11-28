@@ -1,7 +1,12 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { Upload } from "lucide-react";
 import { cn, plural } from "@/lib/utils";
-import { getFileDrag, subscribeFileDrag } from "@/lib/file-drag";
+import {
+  canTake,
+  getFileDrag,
+  NOT_JSON,
+  subscribeFileDrag,
+} from "@/lib/file-drag";
 
 /** How far (px) the content leans toward the dragged files. */
 const LEAN = 6;
@@ -31,8 +36,14 @@ export function DropZone({
   const drag = useSyncExternalStore(subscribeFileDrag, getFileDrag);
   const frame = useRef(0);
   // Step 1: Files over the page: the zone says it is ready and how many files
-  // there are (lib/file-drag.ts).
-  const phase = absorbing ? "absorb" : isDragging ? "over" : "ready";
+  // there are, or that it cannot take them (lib/file-drag.ts).
+  const phase = !drag.ok
+    ? "no"
+    : absorbing
+      ? "absorb"
+      : isDragging
+        ? "over"
+        : "ready";
   const files = drag.count ? plural(drag.count, "file") : "the files";
 
   // Step 2: Files over the zone: a soft accent well follows the pointer and the
@@ -70,11 +81,15 @@ export function DropZone({
       data-drag={phase}
       className={cn(
         "drop-zone relative flex h-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed bg-white/70 px-6 transition-[border-color,background-color,scale] duration-200 dark:bg-zinc-900/70",
-        phase === "ready"
-          ? "border-accent/60 bg-accent/[0.03]"
-          : "border-accent/70 scale-[1.01]",
+        phase === "no"
+          ? "border-zinc-300 dark:border-zinc-700"
+          : phase === "ready"
+            ? "border-accent/60 bg-accent/[0.03]"
+            : "border-accent/70 scale-[1.01]",
       )}
       onDragOver={(e) => {
+        // Not taken: the window refuses it, so the cursor shows no copy.
+        if (!canTake(e.dataTransfer)) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = "copy";
         setIsDragging(true);
@@ -98,13 +113,20 @@ export function DropZone({
       <span className="drop-content relative flex flex-col items-center gap-2 text-center">
         <Upload
           aria-hidden="true"
-          className="h-5 w-5 -translate-y-0.5 text-accent"
+          className={cn(
+            "h-5 w-5",
+            phase === "no"
+              ? "text-zinc-500 dark:text-zinc-400"
+              : "-translate-y-0.5 text-accent",
+          )}
           strokeWidth={1.5}
         />
         <p aria-live="polite" className="text-lg font-semibold">
-          {phase === "ready"
-            ? `Drop ${files} here`
-            : `Release to read ${files}`}
+          {phase === "no"
+            ? NOT_JSON
+            : phase === "ready"
+              ? `Drop ${files} here`
+              : `Release to read ${files}`}
         </p>
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
           A new export replaces the one from the same provider.
