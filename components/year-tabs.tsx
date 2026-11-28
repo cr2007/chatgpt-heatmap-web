@@ -3,9 +3,6 @@ import { cn, count, plural } from "@/lib/utils";
 import type { YearView } from "@/lib/layout";
 import { record, rubber, velocity, type Track } from "@/lib/drag";
 
-// shortcut: toaster.tsx still imports rubber from here; drop this when it imports lib/drag.
-export { rubber };
-
 /** How a view change came: a click or a tap, the keyboard (the arrow keys or Space), or a drag of the pill. */
 export type How = "pointer" | "key" | "drag";
 
