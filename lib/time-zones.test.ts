@@ -85,6 +85,11 @@ describe("searchZones", () => {
     expect(searchZones(index, "zzzz")).toEqual([]);
     expect(searchZones(index, "Mars/Base")).toEqual([]);
   });
+
+  it("does not read the prototype of the abbreviation table", () => {
+    for (const q of ["constructor", "__proto__", "toString", "hasOwnProperty"])
+      expect(() => searchZones(index, q)).not.toThrow();
+  });
 });
 
 describe("nearestFirst", () => {
