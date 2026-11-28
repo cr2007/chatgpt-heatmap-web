@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { readUpload, type UploadHandlers } from "./use-upload";
-import { getToasts } from "@/lib/toast";
 
 const FIXTURES = `${import.meta.dir}/../test/fixtures`;
 
@@ -12,6 +11,7 @@ function recorder() {
     onStream: (p) => calls.push(p ? "stream" : "stream null"),
     onLoad: () => calls.push("load"),
     showError: (msg) => calls.push(`error ${msg}`),
+    toast: (kind, text) => calls.push(`${kind} ${text}`),
   };
   return { calls, h };
 }
@@ -35,10 +35,8 @@ describe("readUpload", () => {
   });
 
   test("a loaded export toasts its chat count", async () => {
-    const { h } = recorder();
+    const { calls, h } = recorder();
     await readUpload([Bun.file(`${FIXTURES}/claude-export.json`)], h);
-    expect(getToasts().at(-1)?.text).toStartWith(
-      "Claude export loaded - 4 chats",
-    );
+    expect(calls.at(-1)).toStartWith("success Claude export loaded - 4 chats");
   });
 });
