@@ -34,9 +34,15 @@
  * native pointerleave (110.1 kB); JS to 111 kB for the swipe area, the
  * pinned year tabs and hover styles for a pen over a phone (110.6 kB); JS to
  * 111.5 kB for the export help's provider switch, so the help fits a phone
- * with no scroll (111.1 kB).
+ * with no scroll (111.1 kB); JS to 113.5 kB for the behaviour audit (113.3
+ * kB): Undo after a Remove or a replace, the drop that refuses a file that
+ * is not JSON, focus that stays on the page, the error line and the "do not
+ * count" note that outlast their toasts (+0.5 kB); the day sheet from the
+ * keyboard, Escape on the card and the drags, the sheet that keeps the day
+ * in view, every chat of a day (+0.5 kB); the toast queue, the zone field
+ * focus and list placement (+0.3 kB); and the WebMCP agent tools (+0.7 kB).
  */
-const BUDGET = { js: 111_500, css: 13_250 } as const;
+const BUDGET = { js: 113_500, css: 13_250 } as const;
 
 // Step 1: Gzip every JS and CSS file in dist/ and add up the sizes per type.
 const totals = { js: 0, css: 0 };
