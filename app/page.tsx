@@ -177,6 +177,20 @@ export default function Home() {
     return () => ro.disconnect();
   }, [isWideBar, exports]);
 
+  /** Where focus goes when a load or a Remove took the focused part away
+   *  (the welcome screen, a chip): ids, the first that takes focus wins. */
+  const refocus = useRef("");
+  useEffect(() => {
+    const ids = refocus.current;
+    // The loaded screen shows only once the cards are in the post box.
+    if (!ids || posting) return;
+    refocus.current = "";
+    if (document.activeElement !== document.body) return;
+    for (const id of ids.split(" ")) {
+      document.getElementById(id)?.focus({ preventScroll: true });
+      if (document.activeElement?.id === id) return;
+    }
+  }, [exports, posting]);
   /** The exports as last drawn, for an upload that ends after a change. */
   const current = useRef(exports);
   useEffect(() => {
@@ -190,6 +204,7 @@ export default function Home() {
    */
   const loadExports = (next: Partial<Exports>) => {
     const old = current.current;
+    refocus.current = "main-content";
     setExports((prev) => ({ ...prev, ...next }));
     return old;
   };
@@ -201,6 +216,7 @@ export default function Home() {
    */
   const clearExport = (provider: Provider) => {
     const old = exports[provider];
+    refocus.current = "add-export-file welcome-file main-content";
     upload.clearError();
     setExports((prev) => ({ ...prev, [provider]: null }));
     toast("success", `${providerInfo(provider).label} export removed`, {
