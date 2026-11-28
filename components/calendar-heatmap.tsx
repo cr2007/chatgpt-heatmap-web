@@ -450,17 +450,6 @@ export function CalendarHeatmap({
       ?.focus();
   }
 
-  // A tap outside the calendar closes details that a tap opened (a pane keeps them).
-  useEffect(() => {
-    if (!tip?.tap || pane) return;
-    const close = (e: PointerEvent) => {
-      if (!(e.target as Element).closest?.(`[data-day], #${sheetId}`))
-        setTip(null);
-    };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, [tip?.tap, pane, sheetId]);
-
   /**
    * Hides tap details on a second tap of the same day, else shows them.
    *
@@ -480,17 +469,43 @@ export function CalendarHeatmap({
   useLayoutEffect(() => {
     on.current = { handleHover, handleLeave, showAtCell, onTapUp, tip };
   });
+  /** Closes the sheet (its button, Escape, a swipe down). */
+  const closeSheet = useCallback(() => {
+    setTip(null);
+    // Focus in the sheet goes back to its day: the closed sheet is inert, so
+    // focus would fall to <body>. The day shows no card for that focus.
+    const cell = svgRef.current?.querySelector<SVGElement>("[data-picked]");
+    if (
+      !cell ||
+      !document.getElementById(sheetId)?.contains(document.activeElement)
+    )
+      return;
+    pressedWith.current = "sheet";
+    cell.focus();
+  }, [sheetId]);
+  // A tap outside the calendar closes details that a tap opened (a pane keeps them).
+  useEffect(() => {
+    if (!tip?.tap || pane) return;
+    const close = (e: PointerEvent) => {
+      if (!(e.target as Element).closest?.(`[data-day], #${sheetId}`))
+        setTip(null);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [tip?.tap, pane, sheetId]);
+
   // A pen that lifts away sends no leave at all (app/hover-input.ts): the
   // hover card goes when the hover ends. A tap's sheet and a pane stay.
   const hasPane = !!pane;
   useEffect(() => {
     if (hasPane) return;
     const ended = () => setTip((t) => (t?.tap ? t : null));
-    // Escape hides the card from anywhere (WCAG 1.4.13), until the pointer
-    // leaves its day. The sheet has its own Escape.
+    // Escape closes the sheet, and hides the card from anywhere (WCAG
+    // 1.4.13) until the pointer leaves its day.
     const key = (e: KeyboardEvent) => {
       const t = on.current.tip;
-      if (e.key !== "Escape" || !t || t.tap) return;
+      if (e.key !== "Escape" || !t) return;
+      if (t.tap) return closeSheet();
       escaped.current = t.day;
       setTip(null);
     };
@@ -500,7 +515,7 @@ export function CalendarHeatmap({
       removeEventListener(HOVER_END, ended);
       removeEventListener("keydown", key);
     };
-  }, [hasPane]);
+  }, [hasPane, closeSheet]);
   // A hover ends with the native pointerleave: React's onPointerLeave comes
   // from pointerout, which a browser may skip when a pen leaves hover range.
   useEffect(() => {
@@ -538,26 +553,6 @@ export function CalendarHeatmap({
     };
   }, [tip, describedBy, layout]);
 
-  /** Closes the sheet; stable, so the sheet keeps one Escape listener. */
-  const closeSheet = useCallback(() => {
-    setTip(null);
-    // Focus in the sheet goes back to its day: the closed sheet is inert, so
-    // focus would fall to <body>. The day shows no card for that focus.
-    const cell = svgRef.current?.querySelector<SVGElement>("[data-picked]");
-    if (
-      !cell ||
-      !document.getElementById(sheetId)?.contains(document.activeElement)
-    )
-      return;
-    pressedWith.current = "sheet";
-    cell.focus();
-  }, [sheetId]);
-  // A keyboard pick moves focus into the sheet it opened.
-  useEffect(() => {
-    if (!tip?.sheet || !keyOpened.current) return;
-    keyOpened.current = false;
-    document.getElementById(sheetId)?.focus({ preventScroll: true });
-  }, [tip, sheetId]);
   // The sheet keeps its day in view: the page scrolls the day between the
   // sticky top (the bar, a phone's year tabs) and the sheet.
   const sheetFor = tip?.sheet ? tip.day : null;
@@ -570,20 +565,18 @@ export function CalendarHeatmap({
     const sheet = sheetFor ? document.getElementById(sheetId) : null;
     const cell = svgRef.current?.querySelector(`[data-day="${sheetFor}"]`);
     if (!sheet || !cell) return;
-    // Step 5.1: The top edge is the bottom of what sticks at the top.
+    // A keyboard pick moves focus into the sheet it opened.
+    if (keyOpened.current) sheet.focus({ preventScroll: true });
+    keyOpened.current = false;
+    // Step 5.1: The top edge is under the sticky bar, and under a phone's
+    // year tabs, which stick below it.
+    const tabs = document.getElementById("year-tabs")?.parentElement;
     const top =
       SHEET_GAP +
-      Math.max(
-        ...[
-          document.getElementById("app-bar"),
-          document.getElementById("year-tabs")?.parentElement,
-        ].map((el) => {
-          const s = el && getComputedStyle(el);
-          return s?.position === "sticky"
-            ? parseFloat(s.top) + el!.offsetHeight
-            : 0;
-        }),
-      );
+      (document.getElementById("app-bar")?.offsetHeight ?? 0) +
+      (tabs && getComputedStyle(tabs).position === "sticky"
+        ? tabs.offsetHeight
+        : 0);
     // Step 5.2: Cap the sheet so the day's row stays visible; past it, the sheet scrolls.
     const c = cell.getBoundingClientRect();
     sheet.style.maxHeight = `min(70dvh, ${innerHeight - top - c.height - SHEET_GAP}px)`;
