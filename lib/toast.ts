@@ -6,6 +6,8 @@ export interface Toast {
   kind: "success" | "error";
   /** The message. */
   text: string;
+  /** A button next to the message, such as Undo; a press runs it and closes the toast. */
+  action?: { label: string; run: () => void };
 }
 
 /** Toasts on screen at most; a new one pushes out the oldest. */
@@ -24,10 +26,15 @@ const emit = () => listeners.forEach((listener) => listener());
  *
  * @param kind - "success" or "error".
  * @param text - The message.
+ * @param action - An optional button, such as Undo.
  * @see components/toaster.tsx
  */
-export function toast(kind: Toast["kind"], text: string): void {
-  toasts = [...toasts, { id: nextId++, kind, text }].slice(-MAX_TOASTS);
+export function toast(
+  kind: Toast["kind"],
+  text: string,
+  action?: Toast["action"],
+): void {
+  toasts = [...toasts, { id: nextId++, kind, text, action }].slice(-MAX_TOASTS);
   emit();
 }
 

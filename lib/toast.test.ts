@@ -23,3 +23,14 @@ describe("toast", () => {
     expect(changes).toBe(6);
   });
 });
+
+describe("toast action", () => {
+  it("keeps the action with the toast", () => {
+    let undone = 0;
+    toast("success", "Removed", { label: "Undo", run: () => undone++ });
+    const t = getToasts().at(-1)!;
+    expect(t.action?.label).toBe("Undo");
+    t.action?.run();
+    expect(undone).toBe(1);
+  });
+});
