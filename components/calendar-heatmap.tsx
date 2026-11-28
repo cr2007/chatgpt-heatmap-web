@@ -146,10 +146,13 @@ interface CalendarHeatmapProps {
   /** Id of the root; the day details get `${id}-tip` and the drawing
    *  `${id}-svg`. */
   id?: string;
-  /** Half-open foldables: show the day details in this pane (DayPane) in
-   *  place of a floating card. `id` is the pane's id; `onPick` gets each
-   *  picked day, or null. */
-  pane?: { id: string; onPick: (day: string | null) => void };
+  /** Half-open foldables: the id of the pane (DayPane) that shows the day
+   *  details in place of a floating card. */
+  pane?: string;
+  /** The page's picked day: a pane starts on it, so a fold keeps the last pick. */
+  picked?: string | null;
+  /** Gets each day a pane shows (null to clear it) and each day the sheet opens on. */
+  onPick?: (day: string | null) => void;
   /** A sideways touch swipe goes to the previous or next view ({@link useCalendarSwipe}). */
   swipe?: Swipe;
 }
@@ -178,6 +181,8 @@ export function CalendarHeatmap({
   maxScale = 1,
   id,
   pane,
+  picked,
+  onPick,
   swipe,
 }: CalendarHeatmapProps) {
   const uid = useId().replace(/:/g, "");
@@ -196,7 +201,10 @@ export function CalendarHeatmap({
     y: number;
     tap?: boolean;
     sheet?: boolean;
-  } | null>(null);
+  } | null>(() =>
+    // A pane (a new posture) starts on the picked day, with its ring.
+    pane && picked ? { view: "", day: picked, x: 0, y: 0, tap: true } : null,
+  );
   /** The day in the sheet; it stays while the sheet slides out. */
   const [sheetDay, setSheetDay] = useState<string | null>(null);
   const hints = useRef<{ prev: HTMLElement | null; next: HTMLElement | null }>({
@@ -226,14 +234,15 @@ export function CalendarHeatmap({
   const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(hideTimer.current), []);
   /**
-   * Sets the shown day, and tells the pane when there is one.
+   * Sets the shown day, and tells the page of each pane day and each sheet
+   * day, so a fold or an unfold keeps the last pick.
    *
    * @param next - The day and its place in the grid, or null to hide.
    */
   function show(next: Omit<NonNullable<typeof tip>, "view"> | null) {
     setTip(next && { ...next, view });
     if (next?.sheet) setSheetDay(next.day);
-    pane?.onPick(next?.day ?? null);
+    if (pane || next?.sheet) onPick?.(next?.day ?? null);
   }
 
   // Step 1: Lay out the years (lib/calendar-geometry.ts); scale the SVG to the panel.
@@ -504,7 +513,7 @@ export function CalendarHeatmap({
     () => ringDay && layout.cells.find((c) => c.day === ringDay),
     [layout, ringDay],
   );
-  const describedBy = pane?.id ?? (tip?.sheet ? sheetId : tipId);
+  const describedBy = pane ?? (tip?.sheet ? sheetId : tipId);
   useLayoutEffect(() => {
     const cell = tip
       ? svgRef.current?.querySelector(`[data-day="${tip.day}"]`)

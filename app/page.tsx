@@ -406,7 +406,9 @@ export default function Home() {
       maxScale={vertical ? 1.6 : 1.3}
       fixedHeight={posture === "tent" && !vertical}
       sweep={sweep}
-      pane={posture && { id: "day-pane", onPick: setPickedDay }}
+      pane={posture ? "day-pane" : undefined}
+      picked={pickedDay}
+      onPick={setPickedDay}
       swipe={{
         prev: viewName(order[at - 1]),
         next: viewName(order[at + 1]),
