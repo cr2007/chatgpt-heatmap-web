@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef } from "react";
-import { cn, count } from "@/lib/utils";
+import { cn, count, plural } from "@/lib/utils";
 import type { YearView } from "@/lib/layout";
 import { record, rubber, velocity, type Track } from "@/lib/drag";
 
@@ -350,8 +350,8 @@ export function YearTabs({
       <span className="leading-8">{label}</span>
       {total !== undefined && (
         <span className="year-count text-xs text-zinc-600 dark:text-zinc-400">
-          {count(total)}
-          <span className="sr-only"> prompts</span>
+          <span aria-hidden="true">{count(total)}</span>
+          <span className="sr-only">{plural(total, "prompt")}</span>
         </span>
       )}
     </>
