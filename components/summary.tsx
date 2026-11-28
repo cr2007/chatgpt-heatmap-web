@@ -3,17 +3,15 @@ import type { Stats } from "@/lib/stats";
 import { count, formatDay, plural } from "@/lib/utils";
 import { zoneLabel } from "@/lib/time-zones";
 
-/** "Mar 11, 2024" in the reader's locale. */
+/** "Mar 11, 2024" in the reader's locale, read in UTC so the day never shifts. */
 const longDate = new Intl.DateTimeFormat(undefined, {
   month: "short",
   day: "numeric",
   year: "numeric",
+  timeZone: "UTC",
 });
-/** A `YYYY-MM-DD` day as a local date (no time zone shift). */
-const local = (day: string) => {
-  const [y, m, d] = day.split("-").map(Number);
-  return new Date(y, m - 1, d);
-};
+/** A `YYYY-MM-DD` day as {@link longDate} writes it. */
+const local = (day: string) => longDate.format(Date.parse(day));
 /**
  * Formats a span of days, or one day when both ends are the same.
  *
@@ -22,9 +20,7 @@ const local = (day: string) => {
  * @returns "Mar 11, 2024 to Apr 2, 2024" in the reader's locale
  */
 const range = (from: string, to: string) =>
-  from === to
-    ? longDate.format(local(from))
-    : `${longDate.format(local(from))} to ${longDate.format(local(to))}`;
+  from === to ? local(from) : `${local(from)} to ${local(to)}`;
 
 /** One figure: a small label, the value, and a note under it. */
 function Figure({
