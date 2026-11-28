@@ -74,7 +74,8 @@ function toExports(states: FileState[]): Exports {
  *
  * @remarks
  * All files stream at the same time, so ChatGPT and Claude data fill in
- * together.
+ * together. A ChatGPT chat whose `conversation_id` the batch already read is
+ * skipped, so the same file twice does not count twice.
  *
  * @param files - The picked or dropped files.
  * @param options - `signal` cancels the read; `onProgress` ({@link OnProgress})
@@ -106,6 +107,8 @@ export async function loadExports(
   const onAbort = () => stop.abort(signal?.reason);
   signal?.addEventListener("abort", onAbort, { once: true });
   let failure: string | undefined;
+  /** The ChatGPT `conversation_id`s that this batch read. */
+  const seen = new Set<unknown>();
   let lastYield = performance.now();
   let lastProgress = 0;
 
@@ -141,7 +144,15 @@ export async function loadExports(
               return "Upload at most one Claude export";
             s.format = format;
           }
-          // Step 2.2: Keep only each conversation's title and prompt times.
+          // Step 2.2: Skip a ChatGPT chat that this batch already read.
+          const id =
+            s.format === "chatgpt" &&
+            (item as { conversation_id?: unknown } | null)?.conversation_id;
+          if (id) {
+            if (seen.has(id)) continue;
+            seen.add(id);
+          }
+          // Step 2.3: Keep only each conversation's title and prompt times.
           s.chats.push(
             s.format === "chatgpt"
               ? summarizeChatGPT(item)
@@ -149,7 +160,7 @@ export async function loadExports(
           );
         }
         const now = performance.now();
-        // Step 2.3: At most every 200 ms, report progress with the partial
+        // Step 2.4: At most every 200 ms, report progress with the partial
         // result; after a stop, never (the caller has the error already).
         if (
           onProgress &&
@@ -162,7 +173,7 @@ export async function loadExports(
             toExports(states),
           );
         }
-        // Step 2.4: About every 12 ms, give the browser a turn.
+        // Step 2.5: About every 12 ms, give the browser a turn.
         if (now - lastYield >= YIELD_AFTER) {
           await yieldToBrowser();
           lastYield = performance.now();
