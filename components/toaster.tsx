@@ -232,7 +232,8 @@ function ToastItem({ toast }: { toast: Toast }) {
             : "text-zinc-900 dark:text-zinc-50",
         )}
       />
-      <p className="min-w-0 flex-1 break-words text-zinc-950 dark:text-zinc-50">
+      {/* Three toasts fit a short window (320x568, 200% zoom): a long text scrolls. */}
+      <p className="max-h-[calc(33dvh-3rem)] min-w-0 flex-1 overflow-y-auto break-words text-zinc-950 dark:text-zinc-50">
         {toast.text}
       </p>
       {toast.action && (
