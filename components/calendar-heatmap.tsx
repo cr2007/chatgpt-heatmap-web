@@ -25,6 +25,8 @@ import { useCalendarSwipe, type Swipe } from "@/components/calendar-swipe";
 import { playMorph } from "@/components/calendar-morph";
 import { HOVER_END } from "@/app/hover-input";
 
+/** Room in px between the sheet, its day and the sticky top. */
+const SHEET_GAP = 16;
 /** Wait in ms before the tooltip hides, so crossing the gap between cells keeps it. */
 const HIDE_DELAY = 80;
 /** Shade class prefixes of each provider (`ramp` in lib/providers.ts, from
@@ -530,23 +532,48 @@ export function CalendarHeatmap({
     pressedWith.current = "sheet";
     cell.focus();
   }, [sheetId]);
-  // A sheet that opens over its cell scrolls the page, so the cell stays in view.
-  const sheetFor = tip?.sheet ? tip.day : null;
+  // A keyboard pick moves focus into the sheet it opened.
   useEffect(() => {
     if (!tip?.sheet || !keyOpened.current) return;
     keyOpened.current = false;
     document.getElementById(sheetId)?.focus({ preventScroll: true });
   }, [tip, sheetId]);
+  // The sheet keeps its day in view: the page scrolls the day between the
+  // sticky top (the bar, a phone's year tabs) and the sheet.
+  const sheetFor = tip?.sheet ? tip.day : null;
+  // While the sheet is open, the page has room below it (see below).
+  const sheetOpen = !!sheetFor;
   useEffect(() => {
-    const sheet = sheetFor && document.getElementById(sheetId);
+    if (sheetOpen) return () => void (document.body.style.paddingBottom = "");
+  }, [sheetOpen]);
+  useEffect(() => {
+    const sheet = sheetFor ? document.getElementById(sheetId) : null;
     const cell = svgRef.current?.querySelector(`[data-day="${sheetFor}"]`);
     if (!sheet || !cell) return;
-    const over =
-      cell.getBoundingClientRect().bottom -
-      (innerHeight - sheet.offsetHeight - 16);
+    // Step 5.1: The top edge is the bottom of what sticks at the top.
+    const top =
+      SHEET_GAP +
+      Math.max(
+        ...[
+          document.getElementById("app-bar"),
+          document.getElementById("year-tabs")?.parentElement,
+        ].map((el) => {
+          const s = el && getComputedStyle(el);
+          return s?.position === "sticky"
+            ? parseFloat(s.top) + el!.offsetHeight
+            : 0;
+        }),
+      );
+    // Step 5.2: Cap the sheet so the day's row stays visible; past it, the sheet scrolls.
+    const c = cell.getBoundingClientRect();
+    sheet.style.maxHeight = `min(70dvh, ${innerHeight - top - c.height - SHEET_GAP}px)`;
+    // Step 5.3: Room below the page, so its last row can scroll above the sheet.
+    document.body.style.paddingBottom = `${sheet.offsetHeight}px`;
+    // Step 5.4: Scroll by the overlap at the bottom, or at the top.
+    const bottom = innerHeight - sheet.offsetHeight - SHEET_GAP;
+    const by = c.bottom > bottom ? c.bottom - bottom : Math.min(0, c.top - top);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (over > 0)
-      scrollBy({ top: over, behavior: reduced ? "instant" : "smooth" });
+    if (by) scrollBy({ top: by, behavior: reduced ? "instant" : "smooth" });
   }, [sheetFor, sheetId]);
 
   // Step 3: Draw the cells; `--t` orders color changes by date, 2 sweep names restart it.
