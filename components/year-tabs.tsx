@@ -100,6 +100,8 @@ export function YearTabs({
     x0: number;
     left0: number;
     on: boolean;
+    /** Escape cancelled the drag; the release changes nothing. */
+    cancel?: boolean;
     track: Track;
   } | null>(null);
   const swallow = useRef(false);
@@ -204,6 +206,20 @@ export function YearTabs({
       el.removeEventListener("scroll", edges);
     };
   }, [view, labels]);
+  // Escape cancels a drag: the pill goes back now, and the release (still to
+  // come) changes nothing.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const d = drag.current;
+      if (e.key !== "Escape" || !d?.on) return;
+      d.cancel = true;
+      pill.current!.style.scale = "";
+      setState();
+      placeOn(row.current!.querySelector(":scope > label[data-picked]")!);
+    };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, []);
   useEffect(() => {
     const frame = requestAnimationFrame(() =>
       row.current?.setAttribute("data-ready", ""),
@@ -270,7 +286,7 @@ export function YearTabs({
   }
   function onPointerMove(e: React.PointerEvent<HTMLFieldSetElement>) {
     const d = drag.current;
-    if (!d || e.pointerId !== d.id) return;
+    if (!d || d.cancel || e.pointerId !== d.id) return;
     const dx = e.clientX - d.x0;
     // Step 2: A press on the picked year may become a drag: past START px it
     // captures the pointer, and the pill follows (`follow`).
@@ -304,15 +320,16 @@ export function YearTabs({
     // Step 3: On release, pick the year the flick points at, spring the pill to it
     // and change the view. A cancelled pointer puts the pill back, no change.
     const v = velocity(d.track);
-    const target = cancel
-      ? tabs().find((t) => viewOf(t) === view)!
-      : nearest(
-          d.left0 +
-            e.clientX -
-            d.x0 +
-            project(v) +
-            pill.current!.offsetWidth / 2,
-        );
+    const target =
+      cancel || d.cancel
+        ? tabs().find((t) => viewOf(t) === view)!
+        : nearest(
+            d.left0 +
+              e.clientX -
+              d.x0 +
+              project(v) +
+              pill.current!.offsetWidth / 2,
+          );
     placeOn(target);
     if (viewOf(target) !== view) onView(viewOf(target), "drag");
   }
