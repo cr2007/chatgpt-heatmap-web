@@ -107,15 +107,16 @@ export function TimeZonePicker({
   }
 
   /**
-   * Picks a zone and closes the field.
+   * Picks a zone and closes the list; the focus stays in the field (APG).
    *
    * @param entry - the zone to pick; undefined keeps the current zone
+   * @param blur - true for a touch or a pen pick, to close the screen keyboard
    */
-  function pick(entry: ZoneEntry | undefined) {
+  function pick(entry: ZoneEntry | undefined, blur = false) {
     if (entry && entry.zone !== timeZone) setTimeZone(entry.zone);
     setOpen(false);
     setQuery("");
-    inputRef.current?.blur();
+    if (blur) inputRef.current?.blur();
   }
 
   // Step 3: Arrow keys move the active option, Enter or a click picks it,
@@ -134,7 +135,6 @@ export function TimeZonePicker({
     } else if (e.key === "Escape") {
       setOpen(false);
       setQuery("");
-      inputRef.current?.blur();
     }
   }
 
@@ -202,7 +202,13 @@ export function TimeZonePicker({
           onFocus={openList}
           onClick={() => !open && openList()}
           onChange={(e) => {
-            setQuery(e.currentTarget.value);
+            // Closed (the focus stays after a pick), the field shows the zone:
+            // the typed text starts a new search, not one with the zone name.
+            setQuery(
+              open
+                ? e.currentTarget.value
+                : ((e.nativeEvent as InputEvent).data ?? ""),
+            );
             setActive(0);
             if (!open) openList();
           }}
@@ -248,7 +254,13 @@ export function TimeZonePicker({
                   aria-selected={i === active}
                   // Keeps the focus in the field, so the click picks before the blur closes the list.
                   onMouseDown={(ev) => ev.preventDefault()}
-                  onClick={() => pick(e)}
+                  // A click is a PointerEvent; an older Safari gives no pointerType and blurs.
+                  onClick={(ev) =>
+                    pick(
+                      e,
+                      (ev.nativeEvent as PointerEvent).pointerType !== "mouse",
+                    )
+                  }
                   onMouseMove={() => i !== active && setActive(i)}
                   className={cn(
                     "flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5 text-sm",
