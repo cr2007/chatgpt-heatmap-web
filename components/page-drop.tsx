@@ -15,14 +15,8 @@ const HOLD = 260;
  * @see {@link getFileDrag}
  */
 export function PageDrop({
-  progress,
-  uploads,
   onFiles,
 }: {
-  /** Share of bytes read (0 to 1), or null when idle. */
-  progress: number | null;
-  /** Upload count; a new value restarts the progress line. */
-  uploads: number;
   /** Reads the dropped files. */
   onFiles: (files: FileList) => Promise<unknown>;
 }) {
@@ -35,9 +29,6 @@ export function PageDrop({
       className="fixed inset-0 z-40 animate-fade-in bg-zinc-50/75 p-4 backdrop-blur-sm sm:p-8 dark:bg-zinc-950/75"
     >
       <DropZone
-        inputId="page-drop-file"
-        progress={progress}
-        uploads={uploads}
         onFiles={(files) => {
           setHolding(true);
           setTimeout(() => setHolding(false), HOLD);
