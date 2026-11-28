@@ -1,5 +1,6 @@
+# Base images are pinned by digest; Dependabot updates the digests.
 # dist/ is the same on every platform: build once, natively, not under arm64 emulation.
-FROM --platform=$BUILDPLATFORM oven/bun:1.4.4 AS builder
+FROM --platform=$BUILDPLATFORM oven/bun:1.4.4@sha256:1d22548f177f4ff38e0c15baa3c2c46c6c2060ba2d1bc573bb4720b407548f1d AS builder
 
 WORKDIR /app
 
@@ -17,7 +18,7 @@ RUN bun --bun run build
 RUN bun -e 'for (const f of new Bun.Glob("dist/{*.js,*.css,index.html}").scanSync()) await Bun.write(`${f}.gz`, Bun.gzipSync(await Bun.file(f).bytes(), { level: 9 }))'
 
 # Production image: BusyBox httpd serves the static files (2 MB; nginx:alpine is 63 MB).
-FROM busybox:musl AS runner
+FROM busybox:musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6 AS runner
 COPY --from=builder /app/dist /www
 
 # Types that BusyBox httpd does not know; without them it sends no Content-Type.
