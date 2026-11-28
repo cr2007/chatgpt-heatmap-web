@@ -492,7 +492,19 @@ export function CalendarHeatmap({
   }, [tip, describedBy, layout]);
 
   /** Closes the sheet; stable, so the sheet keeps one Escape listener. */
-  const closeSheet = useCallback(() => setTip(null), []);
+  const closeSheet = useCallback(() => {
+    setTip(null);
+    // Focus in the sheet goes back to its day: the closed sheet is inert, so
+    // focus would fall to <body>. The day shows no card for that focus.
+    const cell = svgRef.current?.querySelector<SVGElement>("[data-picked]");
+    if (
+      !cell ||
+      !document.getElementById(sheetId)?.contains(document.activeElement)
+    )
+      return;
+    pressedWith.current = "sheet";
+    cell.focus();
+  }, [sheetId]);
   // A sheet that opens over its cell scrolls the page, so the cell stays in view.
   const sheetFor = tip?.sheet ? tip.day : null;
   useEffect(() => {
