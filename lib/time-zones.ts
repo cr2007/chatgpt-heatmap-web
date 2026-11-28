@@ -152,6 +152,9 @@ const ABBREVIATIONS: Record<string, string[]> = {
   brt: ["America/Sao_Paulo"],
 };
 
+/** The zones of {@link ABBREVIATIONS}, resolved once (45 formatters). */
+let common: Set<string> | undefined;
+
 /** Cities renamed after their zone got its name; both names find the zone. */
 const RENAMED: Record<string, string> = {
   calcutta: "kolkata",
@@ -161,6 +164,9 @@ const RENAMED: Record<string, string> = {
   katmandu: "kathmandu",
   godthab: "nuuk",
 };
+
+/** Capitalizes each word: "ho chi minh" gives "Ho Chi Minh". */
+const titleCase = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase());
 
 /**
  * Names a zone for the page: the city's current name, with spaces.
@@ -177,9 +183,7 @@ export function zoneLabel(zone: string): string {
   const parts = zone.split("/");
   const city = parts.at(-1)!.replaceAll("_", " ");
   const renamed = RENAMED[city.toLowerCase()];
-  parts[parts.length - 1] = renamed
-    ? renamed.replace(/\b\w/g, (c) => c.toUpperCase())
-    : city;
+  parts[parts.length - 1] = renamed ? titleCase(renamed) : city;
   return parts.join("/");
 }
 
@@ -262,9 +266,7 @@ export function buildIndex(
     const renamed =
       RENAMED[key] ?? Object.keys(RENAMED).find((k) => RENAMED[k] === key);
     // A renamed city shows its current name ("Kolkata" for Asia/Calcutta).
-    const city = RENAMED[key]
-      ? RENAMED[key].replace(/\b\w/g, (c) => c.toUpperCase())
-      : place;
+    const city = RENAMED[key] ? titleCase(RENAMED[key]) : place;
     return {
       zone,
       city,
@@ -347,7 +349,9 @@ export function searchZones(
   const abbr = Object.hasOwn(ABBREVIATIONS, q)
     ? ABBREVIATIONS[q].map(canonical)
     : [];
-  const common = new Set(Object.values(ABBREVIATIONS).flat().map(canonical));
+  const known = (common ??= new Set(
+    Object.values(ABBREVIATIONS).flat().map(canonical),
+  ));
   // Step 3: Each zone gets the best score of its terms: 0 the same text, 1 a term
   // that starts with the query, 2 a word that does, 3 a term that holds it.
   const scored: [ZoneEntry, number][] = [];
@@ -389,7 +393,7 @@ export function searchZones(
     .sort(
       (a, b) =>
         a[1] - b[1] ||
-        Number(common.has(b[0].zone)) - Number(common.has(a[0].zone)) ||
+        Number(known.has(b[0].zone)) - Number(known.has(a[0].zone)) ||
         a[0].km - b[0].km ||
         a[0].city.localeCompare(b[0].city),
     )
