@@ -64,6 +64,10 @@ describe("parseChatGPT", () => {
     ];
     expect(parseChatGPT(bad).flatMap((c) => c.times)).toEqual([]);
   });
+
+  it("keeps a title that is not a string empty", () => {
+    expect(parseChatGPT([{ title: 5, mapping: {} }])[0]?.title).toBe("");
+  });
 });
 
 describe("parseClaude", () => {
@@ -77,6 +81,15 @@ describe("parseClaude", () => {
       },
     ];
     expect(parseClaude(bad).flatMap((c) => c.times)).toEqual([]);
+  });
+
+  it("skips a name or chat_messages of the wrong type", () => {
+    expect(parseClaude([{ name: ["x"], chat_messages: {} }])).toEqual([
+      { title: "", times: [] },
+    ]);
+    expect(parseClaude([{ name: "Map", chat_messages: { a: 1 } }])).toEqual([
+      { title: "Map", times: [] },
+    ]);
   });
 });
 

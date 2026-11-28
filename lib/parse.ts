@@ -138,7 +138,7 @@ export function detectFormat(arr: unknown[]): "chatgpt" | "claude" | "unknown" {
 export function summarizeChatGPT(conversation: unknown): ConversationSummary {
   const c = conversation as RawGPTConversation | null;
   const summary: ConversationSummary = {
-    title: c?.title?.trim() ?? "",
+    title: typeof c?.title === "string" ? c.title.trim() : "",
     times: [],
   };
   const latest = Date.now() + DAY;
@@ -153,17 +153,20 @@ export function summarizeChatGPT(conversation: unknown): ConversationSummary {
 /**
  * Keeps the title and the human message times of one Claude conversation.
  *
+ * @remarks
+ * Malformed data and invalid times are skipped, never thrown.
+ *
  * @param conversation - One parsed element of the export.
  * @returns The trimmed title ("" when missing or blank) and the message times in ms.
  */
 export function summarizeClaude(conversation: unknown): ConversationSummary {
   const c = conversation as RawClaudeConversation | null;
   const summary: ConversationSummary = {
-    title: c?.name?.trim() ?? "",
+    title: typeof c?.name === "string" ? c.name.trim() : "",
     times: [],
   };
   const latest = Date.now() + DAY;
-  for (const m of c?.chat_messages ?? []) {
+  for (const m of Array.isArray(c?.chat_messages) ? c.chat_messages : []) {
     const t = m?.sender === "human" ? Date.parse(m.created_at ?? "") : NaN;
     if (Number.isFinite(t)) keep(summary, t, latest);
   }
