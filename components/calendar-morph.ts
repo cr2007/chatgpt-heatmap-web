@@ -12,6 +12,7 @@
  */
 
 import {
+  anyYear,
   playWave,
   snapshotWave,
   stopWave,
@@ -171,9 +172,6 @@ function ms(root: CSSStyleDeclaration, name: string, fallback: number) {
   const v = root.getPropertyValue(name).trim();
   return (parseFloat(v) || fallback / 1000) * (v.endsWith("ms") ? 1 : 1000);
 }
-
-/** A label key with its year taken out: "m20243" is month 3 of any year. */
-const anyYear = (key: string) => key.replace(/\d{4}/, "");
 
 /**
  * Records the calendar before a view change, so {@link playMorph} can move it.
