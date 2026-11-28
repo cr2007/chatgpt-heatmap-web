@@ -79,7 +79,8 @@ export function Toaster() {
  * Shows one toast message with a dismiss button.
  *
  * It leaves by itself after a while ({@link SHOW_MS}), and waits while the
- * pointer or focus is on it, or while a finger holds it.
+ * pointer or focus is on it, while a finger holds it, or while the tab is
+ * hidden.
  *
  * @remarks
  * A swipe sideways or down (the edge it rose from) dismisses it; up only
@@ -92,14 +93,20 @@ function ToastItem({ toast }: { toast: Toast }) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // Step 1: Start the timer; hover and focus stop it, leaving starts it again.
+  // A hidden tab stops it too, so the toast is still there when the user comes back.
   const start = useCallback(() => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setLeaving(true), SHOW_MS[toast.kind]);
+    if (!document.hidden)
+      timer.current = setTimeout(() => setLeaving(true), SHOW_MS[toast.kind]);
   }, [toast.kind]);
   const stop = () => clearTimeout(timer.current);
   useEffect(() => {
     start();
-    return () => clearTimeout(timer.current);
+    document.addEventListener("visibilitychange", start);
+    return () => {
+      clearTimeout(timer.current);
+      document.removeEventListener("visibilitychange", start);
+    };
   }, [start]);
 
   // Step 2: When the time is up (or on dismiss), play the leave transition,
