@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import { PROVIDERS } from "@/lib/providers";
+import type { LoadedExport, Provider } from "@/lib/types";
 import { loadExports, type Exports, type UploadFile } from "@/lib/upload";
 import { plural } from "@/lib/utils";
 
@@ -13,8 +14,8 @@ export interface UploadHandlers {
   onProgress: (fraction: number) => void;
   /** A partial result while files stream in, then null. */
   onStream: (partial: Exports | null) => void;
-  /** The final exports. */
-  onLoad: (exports: Exports) => void;
+  /** Takes the final exports; returns what was loaded before, for Undo. */
+  onLoad: (exports: Exports) => Partial<Record<Provider, LoadedExport | null>>;
   /** An error the user must see. */
   showError: (msg: string) => void;
   /** Shows a toast ({@link toast}); the hook can hold it for a while. */
@@ -26,7 +27,9 @@ export interface UploadHandlers {
  * and a toast per provider, or the error.
  *
  * @remarks
- * Kept apart from the hook so a test can run it without React.
+ * Kept apart from the hook so a test can run it without React. The toast of
+ * an export that replaced an older one has Undo, which loads the older one
+ * again.
  *
  * @param files - The dropped or picked files.
  * @param h - Where the results go ({@link UploadHandlers}).
@@ -52,24 +55,30 @@ export async function readUpload(
       h.showError(result.error);
       return false;
     }
-    h.onLoad(result.exports);
+    const old = h.onLoad(result.exports);
     for (const p of PROVIDERS) {
       const chats = result.exports[p.key]?.chats;
       if (!chats?.length) continue;
+      const was = old[p.key];
+      const undo = was
+        ? { label: "Undo", run: () => void h.onLoad({ [p.key]: was }) }
+        : undefined;
       const outside = chats.reduce((n, c) => n + (c.outside ?? 0), 0);
       if (!chats.some((c) => c.times.length)) {
         h.toast(
           "error",
           `${p.label} export has no dated prompts, so there is nothing to draw.`,
+          undo,
         );
         continue;
       }
       h.toast(
         "success",
-        `${p.label} export loaded - ${plural(chats.length, "chat")}` +
+        `${p.label} export ${was ? "replaced" : "loaded"} - ${plural(chats.length, "chat")}` +
           (outside
             ? `. ${plural(outside, "prompt")} with a date before November 2022 or in the future ${outside === 1 ? "does" : "do"} not count.`
             : ""),
+        undo,
       );
     }
     return true;
@@ -98,7 +107,7 @@ export function useUpload({
   onStream,
   onPosting: setPosting,
 }: {
-  onLoad: (exports: Exports) => void;
+  onLoad: UploadHandlers["onLoad"];
   onStream: (partial: Exports | null) => void;
   onPosting: (posting: boolean) => void;
 }) {

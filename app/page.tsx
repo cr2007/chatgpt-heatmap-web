@@ -19,6 +19,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { useUpload } from "@/hooks/use-upload";
 import { useFoldPosture } from "@/hooks/use-fold-posture";
 import { aggregateDateData } from "@/lib/aggregate";
+import { providerInfo } from "@/lib/providers";
 import {
   DESKTOP_QUERY,
   EXPANDED_QUERY,
@@ -30,6 +31,7 @@ import {
 } from "@/lib/layout";
 import { summarize } from "@/lib/stats";
 import { SYSTEM_ZONE } from "@/lib/time-zones";
+import { toast } from "@/lib/toast";
 import type { LoadedExport, Provider } from "@/lib/types";
 import type { Exports as PartialExports } from "@/lib/upload";
 import { cn } from "@/lib/utils";
@@ -175,20 +177,35 @@ export default function Home() {
     return () => ro.disconnect();
   }, [isWideBar, exports]);
 
+  /** The exports as last drawn, for an upload that ends after a change. */
+  const current = useRef(exports);
+  useEffect(() => {
+    current.current = exports;
+  }, [exports]);
   /**
    * Adds new exports, keeping a provider the upload did not include.
    *
    * @param next - The exports of the upload.
+   * @returns The exports before, so an Undo can load them again.
    */
-  const loadExports = (next: Partial<Exports>) =>
+  const loadExports = (next: Partial<Exports>) => {
+    const old = current.current;
     setExports((prev) => ({ ...prev, ...next }));
+    return old;
+  };
   /**
-   * Removes the export of one provider.
+   * Removes the export of one provider; the toast says so and has Undo.
    *
    * @param provider - "chatgpt" or "claude".
    */
-  const clearExport = (provider: Provider) =>
+  const clearExport = (provider: Provider) => {
+    const old = exports[provider];
     setExports((prev) => ({ ...prev, [provider]: null }));
+    toast("success", `${providerInfo(provider).label} export removed`, {
+      label: "Undo",
+      run: () => loadExports({ [provider]: old }),
+    });
+  };
   /**
    * Takes a streaming upload's partial result; new data fades in, without
    * the sweep.
