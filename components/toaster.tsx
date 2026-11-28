@@ -227,6 +227,18 @@ function ToastItem({ toast }: { toast: Toast }) {
       <p className="min-w-0 flex-1 break-words text-zinc-950 dark:text-zinc-50">
         {toast.text}
       </p>
+      {toast.action && (
+        <button
+          type="button"
+          onClick={() => {
+            toast.action?.run();
+            setLeaving(true);
+          }}
+          className="-my-1 shrink-0 rounded px-1.5 py-1 font-medium text-accent-ink transition-colors hover:bg-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent dark:hover:bg-zinc-800"
+        >
+          {toast.action.label}
+        </button>
+      )}
       <button
         type="button"
         aria-label="Dismiss notification"
