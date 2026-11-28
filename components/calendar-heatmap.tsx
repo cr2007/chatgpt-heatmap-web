@@ -689,7 +689,7 @@ export function CalendarHeatmap({
           id={`${id ?? uid}-svg`}
           // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- SVG has no group element with that meaning
           role="group"
-          aria-label={`Calendar heatmap of AI chat activity from ${startYear} to ${endYear}. Use the arrow keys to move between days.`}
+          aria-label={`Calendar heatmap of AI chat activity ${startYear === endYear ? `in ${startYear}` : `from ${startYear} to ${endYear}`}. Use the arrow keys to move between days.`}
           viewBox={`0 0 ${layout.width} ${layout.height}`}
           width={renderedW}
           height={renderedH}
@@ -698,9 +698,11 @@ export function CalendarHeatmap({
         >
           <defs>{gradients}</defs>
           {layout.labels.map((l) => (
+            // Each day's name holds its date, so the labels are not read.
             <text
               key={l.key}
               data-key={l.key}
+              aria-hidden="true"
               x={l.x}
               y={l.y}
               className="fill-[#666] dark:fill-[#888]"
