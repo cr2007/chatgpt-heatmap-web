@@ -238,7 +238,11 @@ export default function Home() {
     prepareMorph(how === "key" ? null : svg, dir);
     setPicked(next);
   }
-  const upload = useUpload({ onLoad: loadExports, onStream });
+  const upload = useUpload({
+    onLoad: loadExports,
+    onStream,
+    onPosting: setPosting,
+  });
 
   const background = (
     <>
@@ -258,7 +262,6 @@ export default function Home() {
         timeZone={timeZone}
         setTimeZone={changeTimeZone}
         fold={posture}
-        onPosting={setPosting}
       />
     </div>
   );

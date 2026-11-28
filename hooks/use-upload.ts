@@ -17,6 +17,8 @@ export interface UploadHandlers {
   onLoad: (exports: Exports) => void;
   /** An error the user must see. */
   showError: (msg: string) => void;
+  /** Shows a toast ({@link toast}); the hook can hold it for a while. */
+  toast: typeof toast;
 }
 
 /**
@@ -56,13 +58,13 @@ export async function readUpload(
       if (!chats?.length) continue;
       const outside = chats.reduce((n, c) => n + (c.outside ?? 0), 0);
       if (!chats.some((c) => c.times.length)) {
-        toast(
+        h.toast(
           "error",
           `${p.label} export has no dated prompts, so there is nothing to draw.`,
         );
         continue;
       }
-      toast(
+      h.toast(
         "success",
         `${p.label} export loaded - ${plural(chats.length, "chat")}` +
           (outside
@@ -84,17 +86,21 @@ export async function readUpload(
  * Holds the upload state and streams dropped or picked files into the page.
  *
  * @param handlers - `onLoad` gets the final exports. `onStream` gets partial
- *   results, then null.
+ *   results, then null. `onPosting` gets true while cards go into the post
+ *   box.
  * @returns The progress (0 to 1, or null when idle), the upload count, the
- *   error text, the shake state with `resetShake`, and `processFiles`.
+ *   error text, the shake state with `resetShake`, `processFiles`, and
+ *   `onPosting` for the post box.
  * @see {@link readUpload}, which reads and reports one upload.
  */
 export function useUpload({
   onLoad,
   onStream,
+  onPosting: setPosting,
 }: {
   onLoad: (exports: Exports) => void;
   onStream: (partial: Exports | null) => void;
+  onPosting: (posting: boolean) => void;
 }) {
   const [error, setError] = useState("");
   const [isShaking, setIsShaking] = useState(false);
@@ -104,6 +110,35 @@ export function useUpload({
   const [uploads, setUploads] = useState(0);
   /** True while a read runs; new files wait for it to end. */
   const reading = useRef(false);
+  /** Toasts held while cards go into the post box; null when none go in. */
+  const held = useRef<Parameters<typeof toast>[] | null>(null);
+
+  /**
+   * Shows a toast, or holds it while cards go in: on a phone it would cover
+   * the post box.
+   *
+   * @param t - The arguments of {@link toast}.
+   */
+  const notify = useCallback((...t: Parameters<typeof toast>) => {
+    if (held.current) held.current.push(t);
+    else toast(...t);
+  }, []);
+
+  /**
+   * Tells the page that cards go into the post box, and shows the held
+   * toasts once they are in.
+   *
+   * @param on - True while the cards go in.
+   */
+  const onPosting = useCallback(
+    (on: boolean) => {
+      const t = held.current;
+      held.current = on ? [] : null;
+      t?.forEach((a) => toast(...a));
+      setPosting(on);
+    },
+    [setPosting],
+  );
 
   /**
    * Shows an error by the drop zone (it stays) and as a toast (it is
@@ -111,11 +146,14 @@ export function useUpload({
    *
    * @param msg - The error text.
    */
-  const showError = useCallback((msg: string) => {
-    setError(msg);
-    setIsShaking(true);
-    toast("error", msg);
-  }, []);
+  const showError = useCallback(
+    (msg: string) => {
+      setError(msg);
+      setIsShaking(true);
+      notify("error", msg);
+    },
+    [notify],
+  );
 
   /** Ends the error shake. */
   const resetShake = useCallback(() => setIsShaking(false), []);
@@ -135,7 +173,7 @@ export function useUpload({
     async (fileList: ArrayLike<File>): Promise<boolean> => {
       // Step 1: Keep a read that runs.
       if (reading.current) {
-        toast("error", BUSY);
+        notify("error", BUSY);
         return false;
       }
       reading.current = true;
@@ -149,14 +187,23 @@ export function useUpload({
           onStream,
           onLoad,
           showError,
+          toast: notify,
         });
       } finally {
         reading.current = false;
         setProgress(null);
       }
     },
-    [onLoad, onStream, showError],
+    [onLoad, onStream, showError, notify],
   );
 
-  return { progress, uploads, error, isShaking, resetShake, processFiles };
+  return {
+    progress,
+    uploads,
+    error,
+    isShaking,
+    resetShake,
+    processFiles,
+    onPosting,
+  };
 }

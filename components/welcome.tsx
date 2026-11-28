@@ -28,7 +28,6 @@ export function Welcome({
   timeZone,
   setTimeZone,
   fold,
-  onPosting,
 }: {
   /** The page's upload ({@link useUpload}), so an upload keeps its progress
    *  and can be cancelled after this screen gives way to the loaded one. */
@@ -39,11 +38,16 @@ export function Welcome({
   setTimeZone: (timeZone: string) => void;
   /** The {@link Posture} of a half-open foldable, or undefined on a flat screen. */
   fold?: Posture;
-  /** True while dropped files go into the post box; the page waits for it. */
-  onPosting: (posting: boolean) => void;
 }) {
-  const { progress, uploads, error, isShaking, resetShake, processFiles } =
-    upload;
+  const {
+    progress,
+    uploads,
+    error,
+    isShaking,
+    resetShake,
+    processFiles,
+    onPosting,
+  } = upload;
   // The example year never changes: one element, so an upload's progress
   // (which renders this screen often) does not redraw its 365 cells.
   const example = useMemo(() => {
