@@ -212,6 +212,8 @@ export function CalendarHeatmap({
   /** The kind of a pointer press under way, so the focus it gives is not taken for the keyboard's. */
   const pressedWith = useRef("");
   const pressTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** The day whose card Escape hid; the pointer must leave it first. */
+  const escaped = useRef<string | null>(null);
   /** The keyboard opened the sheet, so focus moves into it. */
   const keyOpened = useRef(false);
   useEffect(() => () => clearTimeout(pressTimer.current), []);
@@ -324,7 +326,8 @@ export function CalendarHeatmap({
       return;
     if (!containerRef.current) return;
     clearTimeout(hideTimer.current);
-    if (tip?.day === day) return;
+    if (tip?.day === day || escaped.current === day) return;
+    escaped.current = null;
     const b = containerRef.current.getBoundingClientRect();
     show({ day, x: e.clientX - b.left, y: e.clientY - b.top });
   }
@@ -338,6 +341,7 @@ export function CalendarHeatmap({
    *   pointer already entered it (React sends that enter first).
    */
   function handleLeave(day: string) {
+    if (escaped.current === day) escaped.current = null;
     if (pane) return;
     hideTimer.current = setTimeout(
       () => setTip((t) => (t?.tap || t?.day !== day ? t : null)),
@@ -450,9 +454,9 @@ export function CalendarHeatmap({
     else showAtCell(day, e.currentTarget, true, true);
   }
   // The cells call the handlers of the latest render through this ref.
-  const on = useRef({ handleHover, handleLeave, showAtCell, onTapUp });
+  const on = useRef({ handleHover, handleLeave, showAtCell, onTapUp, tip });
   useLayoutEffect(() => {
-    on.current = { handleHover, handleLeave, showAtCell, onTapUp };
+    on.current = { handleHover, handleLeave, showAtCell, onTapUp, tip };
   });
   // A pen that lifts away sends no leave at all (app/hover-input.ts): the
   // hover card goes when the hover ends. A tap's sheet and a pane stay.
@@ -460,8 +464,20 @@ export function CalendarHeatmap({
   useEffect(() => {
     if (hasPane) return;
     const ended = () => setTip((t) => (t?.tap ? t : null));
+    // Escape hides the card from anywhere (WCAG 1.4.13), until the pointer
+    // leaves its day. The sheet has its own Escape.
+    const key = (e: KeyboardEvent) => {
+      const t = on.current.tip;
+      if (e.key !== "Escape" || !t || t.tap) return;
+      escaped.current = t.day;
+      setTip(null);
+    };
     addEventListener(HOVER_END, ended);
-    return () => removeEventListener(HOVER_END, ended);
+    addEventListener("keydown", key);
+    return () => {
+      removeEventListener(HOVER_END, ended);
+      removeEventListener("keydown", key);
+    };
   }, [hasPane]);
   // A hover ends with the native pointerleave: React's onPointerLeave comes
   // from pointerout, which a browser may skip when a pen leaves hover range.
