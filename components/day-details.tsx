@@ -5,7 +5,8 @@ import { cn, formatDay, plural } from "@/lib/utils";
 import { PROVIDERS } from "@/lib/providers";
 import { record, rubber, velocity, type Track } from "@/lib/drag";
 
-/** Chats listed per provider before the rest fold into "+N more chats". */
+/** Chats listed per provider before the rest fold into "+N more chats" (a
+ *  disclosure in the sheet and the pane, a count in the card). */
 const MAX_ROWS = 5;
 /** Distance in px between the cursor and the tooltip. */
 const CURSOR_GAP = 14;
@@ -29,10 +30,13 @@ function DayDetails({
   counts,
   chats,
   roomy = false,
+  brief = false,
   titleId,
 }: DayProps & {
   /** Larger text, for the touch sheet. */
   roomy?: boolean;
+  /** The floating card: titles cut at 2 lines, and the rest only counted. */
+  brief?: boolean;
   /** Id of the date, so a region can name itself with it. */
   titleId?: string;
 }) {
@@ -64,7 +68,7 @@ function DayDetails({
             {p.label}
             {both && <span className="ml-auto pl-3">{counts[p.key]}</span>}
           </p>
-          <ChatList chats={chats?.[p.key] ?? []} small={small} />
+          <ChatList chats={chats?.[p.key] ?? []} small={small} brief={brief} />
         </section>
       ))}
     </>
@@ -123,7 +127,7 @@ export function DayTooltip({
       role="tooltip"
       className="pointer-events-none absolute z-20 w-max max-w-[min(260px,calc(100vw-16px))] overflow-hidden rounded-lg border border-zinc-200 bg-white/95 px-3 py-2 text-zinc-900 shadow-lg shadow-zinc-950/10 backdrop-blur-sm animate-tooltip-in dark:border-zinc-800 dark:bg-zinc-900/95 dark:text-zinc-50 dark:shadow-black/40"
     >
-      <DayDetails {...day} />
+      <DayDetails {...day} brief />
     </div>
   );
 }
@@ -313,45 +317,62 @@ export function DayPane({
   );
 }
 
-/** The busiest {@link MAX_ROWS} chats of one provider, then how many more there are. */
+/** The busiest {@link MAX_ROWS} chats of one provider, then the rest. */
 function ChatList({
   chats,
   small,
+  brief,
 }: {
   chats: ChatCount[];
   /** The text size class: `text-xs`, or `text-sm` in the sheet. */
   small: string;
+  /** The card: titles cut at 2 lines; the rest is only counted. */
+  brief: boolean;
 }) {
   const hidden = chats.length - MAX_ROWS;
+  const more = `+${plural(hidden, "more chat")}`;
+  const row = (chat: ChatCount, i: number) => (
+    <li key={i} className={cn("flex items-start justify-between gap-3", small)}>
+      {/* dir="auto": an Arabic or Hebrew title reads right to left. */}
+      {chat.title ? (
+        <span
+          dir="auto"
+          className={cn(
+            "min-w-0 wrap-anywhere text-zinc-600 dark:text-zinc-300",
+            brief && "line-clamp-2",
+          )}
+        >
+          {chat.title}
+        </span>
+      ) : (
+        // A chat with no title; a chat named "Untitled" shows upright.
+        <span className="min-w-0 text-zinc-500 italic dark:text-zinc-400">
+          Untitled chat
+        </span>
+      )}
+      <span className="shrink-0 text-zinc-500 dark:text-zinc-400">
+        {chat.count}
+      </span>
+    </li>
+  );
   return (
     <ul className="mt-1 space-y-0.5">
-      {chats.slice(0, MAX_ROWS).map((chat, i) => (
-        <li
-          key={i}
-          className={cn("flex items-start justify-between gap-3", small)}
-        >
-          {/* dir="auto": an Arabic or Hebrew title reads right to left. */}
-          {chat.title ? (
-            <span
-              dir="auto"
-              className="line-clamp-2 min-w-0 wrap-anywhere text-zinc-600 dark:text-zinc-300"
-            >
-              {chat.title}
-            </span>
-          ) : (
-            // A chat with no title; a chat named "Untitled" shows upright.
-            <span className="min-w-0 text-zinc-500 italic dark:text-zinc-400">
-              Untitled chat
-            </span>
-          )}
-          <span className="shrink-0 text-zinc-500 dark:text-zinc-400">
-            {chat.count}
-          </span>
-        </li>
-      ))}
+      {chats.slice(0, MAX_ROWS).map(row)}
       {hidden > 0 && (
         <li className={cn(small, "text-zinc-500 dark:text-zinc-400")}>
-          +{plural(hidden, "more chat")}
+          {brief ? (
+            more
+          ) : (
+            // The sheet and the pane can show every chat of the day.
+            <details>
+              <summary className="w-fit cursor-pointer touch-manipulation rounded-sm transition-colors duration-(--dur-micro) ease-out select-none hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden dark:hover:text-zinc-100">
+                {more}
+              </summary>
+              <ul className="mt-0.5 space-y-0.5">
+                {chats.slice(MAX_ROWS).map(row)}
+              </ul>
+            </details>
+          )}
         </li>
       )}
     </ul>
