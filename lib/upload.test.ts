@@ -106,6 +106,32 @@ describe("loadExports", () => {
     expect(cancelled).toBe(true);
   });
 
+  it("stops the other files when a read throws", async () => {
+    let cancelled = false;
+    const endless = {
+      name: "endless.json",
+      size: 1,
+      stream: () =>
+        new ReadableStream<Uint8Array>({
+          start: (ctl) => ctl.enqueue(new TextEncoder().encode("[")),
+          cancel: () => {
+            cancelled = true;
+          },
+        }),
+    };
+    const broken = {
+      name: "broken.json",
+      size: 1,
+      stream: () =>
+        new ReadableStream<Uint8Array>({
+          start: (ctl) => ctl.error(new Error("disk gone")),
+        }),
+    };
+    expect(loadExports([endless, broken])).rejects.toThrow("disk gone");
+    await Bun.sleep(50);
+    expect(cancelled).toBe(true);
+  });
+
   it("rejects two Claude exports", async () => {
     expect(
       await loadExports([
