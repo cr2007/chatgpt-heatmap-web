@@ -18,6 +18,9 @@
  * {@link playWave} after the new view is drawn.
  */
 
+/** A label key with its year taken out: "m20243" is month 3 of any year. */
+export const anyYear = (key: string) => key.replace(/\d{4}/, "");
+
 /** A cell's look: what the wave swaps. A split day's fill is a url(#gradient). */
 interface Look {
   fill: string;
@@ -148,7 +151,7 @@ export function snapshotWave(svg: SVGSVGElement): WaveSnapshot {
     "text[data-key]:not([data-key^=y])",
   )) {
     const b = t.getBBox();
-    labels.set(t.dataset.key!.replace(/\d{4}/, ""), { x: b.x, y: b.y });
+    labels.set(anyYear(t.dataset.key!), { x: b.x, y: b.y });
   }
   return { looks, poses, cells, gradients, labels };
 }
@@ -322,7 +325,7 @@ export function playWave(svg: SVGSVGElement, was: WaveSnapshot, dir: number) {
   // Step 2.6: Labels move to their new place after their column's swap; the
   // year title changes at once.
   for (const t of svg.querySelectorAll<SVGTextElement>("text[data-key]")) {
-    const from = was.labels.get(t.dataset.key!.replace(/\d{4}/, ""));
+    const from = was.labels.get(anyYear(t.dataset.key!));
     const b = t.getBBox();
     // The year title (no match) is information: it shows at once.
     if (!from || Math.abs(from.x - b.x) + Math.abs(from.y - b.y) < 0.5)
