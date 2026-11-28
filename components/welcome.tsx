@@ -94,7 +94,8 @@ export function Welcome({
           // No role="alert": the error toast already announces it once.
           <p
             className={cn(
-              "mt-2 text-sm text-red-600 dark:text-red-400",
+              // A long file name with no space wraps, so a phone does not scroll sideways.
+              "mt-2 text-sm wrap-anywhere text-red-600 dark:text-red-400",
               isShaking && "animate-shake",
             )}
             onAnimationEnd={resetShake}
