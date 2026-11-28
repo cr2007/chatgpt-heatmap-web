@@ -114,7 +114,8 @@ export async function loadExports(
     file: UploadFile,
     s: FileState,
   ): Promise<string | undefined> {
-    if (/\.zip$/i.test(s.name)) return `${s.name}: ${ZIP}`; // Step 2.1: a zip fails at once.
+    // Step 2.1: A zip fails at once.
+    if (/\.zip$/i.test(s.name)) return `${s.name}: ${ZIP}`;
     try {
       for await (const { items, bytes } of readArray(
         file.stream(),
@@ -122,7 +123,7 @@ export async function loadExports(
       )) {
         s.bytes = bytes;
         for (const item of items) {
-          // Step 2.1: The first conversation sets the file's format; an
+          // Step 2.2: The first conversation sets the file's format; an
           // unknown format or a second Claude file fails.
           if (!s.format) {
             const format = detectFormat([item]);
@@ -134,15 +135,15 @@ export async function loadExports(
               return "Upload at most one Claude export";
             s.format = format;
           }
-          // Step 2.2: Skip a ChatGPT chat that this batch already read.
+          // Step 2.3: Skip a ChatGPT chat that this batch already read.
           const id =
             s.format === "chatgpt" &&
-            (item as { conversation_id?: unknown } | null)?.conversation_id;
+            (item as { conversation_id?: unknown }).conversation_id;
           if (id) {
             if (seen.has(id)) continue;
             seen.add(id);
           }
-          // Step 2.3: Keep only each conversation's title and prompt times.
+          // Step 2.4: Keep only each conversation's title and prompt times.
           s.chats.push(
             s.format === "chatgpt"
               ? summarizeChatGPT(item)
@@ -150,7 +151,7 @@ export async function loadExports(
           );
         }
         const now = performance.now();
-        // Step 2.4: At most every 200 ms, report progress with the partial
+        // Step 2.5: At most every 200 ms, report progress with the partial
         // result; after a stop, never (the caller has the error already).
         if (
           onProgress &&
@@ -163,7 +164,7 @@ export async function loadExports(
             toExports(states),
           );
         }
-        // Step 2.5: About every 12 ms, give the browser a turn.
+        // Step 2.6: About every 12 ms, give the browser a turn.
         if (now - lastYield >= YIELD_AFTER) {
           await yieldToBrowser();
           lastYield = performance.now();
@@ -173,6 +174,7 @@ export async function loadExports(
       if (stop.signal.aborted) return; // another file failed
       if (e instanceof StreamError)
         return `${s.name}: ${e.message === NOT_ARRAY ? NOT_CONVERSATIONS : e.message}`;
+      stop.abort(); // a read error stops the other files too
       throw e;
     }
     return s.format ? undefined : `${s.name}: ${NOT_CONVERSATIONS}`;
@@ -181,11 +183,7 @@ export async function loadExports(
   // Step 2: Stream all files at once (`readOne`); the first failure stops all.
   await Promise.all(
     files.map(async (file, i) => {
-      // A read that throws stops the other files too.
-      const error = await readOne(file, states[i]).catch((e: unknown) => {
-        stop.abort();
-        throw e;
-      });
+      const error = await readOne(file, states[i]);
       if (error && !failure) {
         failure = error;
         stop.abort();
