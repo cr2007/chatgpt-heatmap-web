@@ -149,8 +149,13 @@ export async function loadExports(
           );
         }
         const now = performance.now();
-        // Step 2.3: At most every 200 ms, report progress with the partial result.
-        if (onProgress && now - lastProgress >= PROGRESS_EVERY) {
+        // Step 2.3: At most every 200 ms, report progress with the partial
+        // result; after a stop, never (the caller has the error already).
+        if (
+          onProgress &&
+          !stop.signal.aborted &&
+          now - lastProgress >= PROGRESS_EVERY
+        ) {
           lastProgress = now;
           onProgress(
             states.reduce((n, o) => n + o.bytes, 0) / total,
@@ -176,7 +181,11 @@ export async function loadExports(
   try {
     await Promise.all(
       files.map(async (file, i) => {
-        const error = await readOne(file, states[i]);
+        // A read that throws stops the other files too.
+        const error = await readOne(file, states[i]).catch((e: unknown) => {
+          stop.abort();
+          throw e;
+        });
         if (error && !failure) {
           failure = error;
           stop.abort();
