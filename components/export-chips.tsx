@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { cn, plural, splitName } from "@/lib/utils";
+import { outsideNote } from "@/lib/parse";
 import { PROVIDERS, type ProviderInfo } from "@/lib/providers";
 import type { Provider } from "@/lib/types";
 import type { LoadedInfo } from "@/components/loaded-files";
@@ -12,7 +13,8 @@ const MAX_FILES = 4;
  * One loaded export in the top bar, with a remove button.
  *
  * It shows the provider and its chat count; on hover, keyboard focus or a
- * tap, the prompt count and up to {@link MAX_FILES} file names.
+ * tap, the prompt count, the prompts that do not count, and up to
+ * {@link MAX_FILES} file names.
  *
  * @see https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html
  *   for the hit area of the remove button.
@@ -30,6 +32,8 @@ function Chip({
   onClear: () => void;
 }) {
   const [pinned, setPinned] = useState(false);
+  // It stays here after the upload toast that said it has gone.
+  const note = info.outside > 0 && outsideNote(info.outside);
   const ref = useRef<HTMLLIElement>(null);
 
   // Step 2: The tip shows on hover (after a short delay) and on focus. A click
@@ -70,6 +74,7 @@ function Chip({
             a screen reader hears them without the tip. */}
         <span className="sr-only">
           , {plural(info.prompts, "prompt")}, from {info.files.join(", ")}
+          {note && `. ${note}`}
         </span>
       </button>
       <button
@@ -92,6 +97,7 @@ function Chip({
         <p className="font-medium whitespace-nowrap text-zinc-900 dark:text-zinc-100">
           {plural(info.prompts, "prompt")}
         </p>
+        {note && <p>{note}</p>}
         <ul className="flex flex-col text-zinc-500 dark:text-zinc-400">
           {info.files.slice(0, MAX_FILES).map((f, i) => {
             // Cut in the middle: the end of the name (with the extension) stays.

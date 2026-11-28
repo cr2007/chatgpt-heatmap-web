@@ -29,6 +29,7 @@ import {
   pickYearView,
   type YearView,
 } from "@/lib/layout";
+import { outsideCount } from "@/lib/parse";
 import { summarize } from "@/lib/stats";
 import { SYSTEM_ZONE } from "@/lib/time-zones";
 import { toast } from "@/lib/toast";
@@ -47,14 +48,15 @@ const STREAM_EVERY = 1000;
  * Shows a loaded export as the bar shows it.
  *
  * @param e - The export, or null for none.
- * @returns The files, the chat count and the prompt count (the heatmap's
- *   count); null for no export.
+ * @returns The files, the chat count, the prompt count (the heatmap's count)
+ *   and the prompts that do not count; null for no export.
  */
 const info = (e: LoadedExport | null) =>
   e && {
     files: e.files,
     count: e.chats.length,
     prompts: e.chats.reduce((n, c) => n + c.times.length, 0),
+    outside: outsideCount(e.chats),
   };
 /** localStorage key: book posture with the controls on the right. */
 const SWAP_KEY = "fold-swap";

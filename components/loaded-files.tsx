@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { cn, plural, splitName } from "@/lib/utils";
+import { outsideNote } from "@/lib/parse";
 import { PROVIDERS } from "@/lib/providers";
 import type { Provider } from "@/lib/types";
 
@@ -9,6 +10,8 @@ export interface LoadedInfo {
   count: number;
   /** Prompts that count on the heatmap (the README count rule). */
   prompts: number;
+  /** Prompts dated before ChatGPT's launch or in the future; they do not count. */
+  outside: number;
   /** Every file in the export, in upload order. */
   files: string[];
 }
@@ -74,6 +77,7 @@ export function LoadedFiles({
                   );
                 })}
               </ul>
+              {info.outside > 0 && <span>{outsideNote(info.outside)}</span>}
             </span>
             <button
               type="button"

@@ -1,4 +1,5 @@
 import type { ConversationSummary } from "./types";
+import { plural } from "./utils";
 
 /** The fields of a ChatGPT message that the count reads. */
 interface RawGPTMessage {
@@ -25,6 +26,25 @@ interface RawClaudeConversation {
 /** ChatGPT's launch day (UTC). No AI chat export has an earlier prompt, so an
  *  earlier time comes from a wrong clock or a broken file. */
 export const FIRST_PROMPT = Date.UTC(2022, 10, 30);
+/**
+ * Counts the prompts of an export that do not count ({@link keep}).
+ *
+ * @param chats - The chats of one export.
+ * @returns The sum of their `outside` counts.
+ */
+export const outsideCount = (chats: ConversationSummary[]) =>
+  chats.reduce((n, c) => n + (c.outside ?? 0), 0);
+
+/**
+ * Says that some prompts do not count, for the upload toast and the export
+ * tip, where it stays readable after the toast.
+ *
+ * @param n - The count from {@link outsideCount}, 1 or more.
+ * @returns One sentence.
+ */
+export const outsideNote = (n: number) =>
+  `${plural(n, "prompt")} with a date before November 2022 or in the future ${n === 1 ? "does" : "do"} not count.`;
+
 /** A day in ms: a prompt time may be this far in the future (clock skew). */
 const DAY = 24 * 60 * 60 * 1000;
 
