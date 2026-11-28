@@ -3,8 +3,6 @@ export type Provider = "chatgpt" | "claude";
 
 /** One uploaded export, reduced to what the heatmap needs. */
 export interface LoadedExport {
-  /** File name, or "N files" for a merged ChatGPT upload. */
-  name: string;
   /** Every file in the export, in upload order (ChatGPT files can merge). */
   files: string[];
   /** One summary per conversation, in export order. */
