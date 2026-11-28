@@ -1,4 +1,4 @@
-# Keeps the pinned action commits in the workflows up to date.
+# Keeps the pinned action commits and the Docker base image digests up to date.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -8,3 +8,18 @@ updates:
     # Wait a week before a new release, so a bad or hijacked one is found first.
     cooldown:
       default-days: 7
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    # The oven/bun tag repeats packageManager in package.json; change both in
+    # one commit by hand. Dependabot still updates the digest of the same tag.
+    ignore:
+      - dependency-name: oven/bun
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
