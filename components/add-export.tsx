@@ -23,6 +23,39 @@ const HOVER_OPEN = 300;
 const HOVER_CLOSE = 200;
 
 /**
+ * The hidden file input of a file button: JSON files, one or more.
+ *
+ * @remarks
+ * It clears after each pick, so picking the same file again fires a change.
+ * The post box (components/mail-slot.tsx) uses it too.
+ */
+export function FileInput({
+  id,
+  onFiles,
+}: {
+  /** The id; a label with `htmlFor` (or around it) is its button. */
+  id: string;
+  /** Gets the picked files. */
+  onFiles: (files: File[]) => unknown;
+}) {
+  return (
+    <input
+      id={id}
+      type="file"
+      accept="application/json,.json"
+      multiple
+      className="sr-only"
+      onChange={(e) => {
+        const input = e.currentTarget;
+        const files = Array.from(input.files ?? []);
+        input.value = "";
+        if (files.length) onFiles(files);
+      }}
+    />
+  );
+}
+
+/**
  * The "Add export" file button and the "How to export" popover.
  *
  * It shows once an export is loaded. A provider that is not loaded yet comes
@@ -37,8 +70,8 @@ export function AddExport({
 }: {
   /** Share of bytes read (0 to 1), or null when idle. */
   progress: number | null;
-  /** Reads the picked files; the input clears after it settles. */
-  onFiles: (files: FileList) => Promise<unknown>;
+  /** Reads the picked files. */
+  onFiles: (files: File[]) => unknown;
   /** The providers that have an export. */
   loaded: Provider[];
 }) {
@@ -171,18 +204,7 @@ export function AddExport({
         <span aria-live="polite" className="tabular-nums">
           {reading ? `Reading ${Math.round(progress * 100)}%` : "Add export"}
         </span>
-        <input
-          id="add-export-file"
-          type="file"
-          accept="application/json,.json"
-          multiple
-          className="sr-only"
-          onChange={async (e) => {
-            const input = e.currentTarget;
-            if (input.files?.length) await onFiles(input.files);
-            input.value = ""; // so picking the same file again fires onChange
-          }}
-        />
+        <FileInput id="add-export-file" onFiles={onFiles} />
       </label>
       {HAS_POPOVER && (
         <button
