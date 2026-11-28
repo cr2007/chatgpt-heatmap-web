@@ -36,6 +36,9 @@ export const NOT_JSON = "Only .json files can be read";
  */
 const isJson = (i: DataTransferItem) => !i.type || i.type.includes("json");
 
+/** Tells if a drag holds files (not only text or a link). */
+const hasFiles = (dt: DataTransfer | null) => !!dt?.types.includes("Files");
+
 /** The file items of a drag; a file manager can add string items too. */
 const fileItems = (dt: DataTransfer | null) =>
   Array.from(dt?.items ?? []).filter((i) => i.kind === "file");
@@ -47,7 +50,7 @@ const fileItems = (dt: DataTransfer | null) =>
  * @returns False for plain text, an image, a zip or a text file.
  */
 export const canTake = (dt: DataTransfer | null) =>
-  !!dt?.types.includes("Files") && fileItems(dt).every(isJson);
+  hasFiles(dt) && fileItems(dt).every(isJson);
 
 /**
  * A backstop: the drag ends this long (ms) after the last dragover, when a
@@ -93,12 +96,9 @@ function set(next: FileDrag) {
   listeners.forEach((l) => l());
 }
 
-const hasFiles = (e: DragEvent) =>
-  e.dataTransfer?.types.includes("Files") ?? false;
-
 // Step 1: dragenter and dragover with files mark the drag as active.
 function onDrag(e: DragEvent) {
-  if (!hasFiles(e)) return;
+  if (!hasFiles(e.dataTransfer)) return;
   if (e.type === "dragenter") depth++;
   // Step 1.1: Each event restarts the backstop timer (END_AFTER).
   clearTimeout(timer);
