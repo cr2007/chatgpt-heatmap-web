@@ -1,6 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { cn, count } from "@/lib/utils";
 import type { YearView } from "@/lib/layout";
+import { record, rubber, velocity, type Track } from "@/lib/drag";
+
+// shortcut: toaster.tsx still imports rubber from here; drop this when it imports lib/drag.
+export { rubber };
 
 /** How a view change came: a click or a tap, the keyboard (the arrow keys or Space), or a drag of the pill. */
 export type How = "pointer" | "key" | "drag";
@@ -20,23 +24,11 @@ const DECELERATION = 0.99;
 const HELD = 1.04;
 /** Between two tabs the pill holds on a tab for this share of the way at each end. */
 const MAGNET = 0.22;
-/** Velocity is measured over this many of the last moves. */
-const TRACK = 6;
 /** The layout of a tab: a button and its copy in the pill must match to the pixel. */
 const LABEL =
   "flex h-8 shrink-0 items-baseline gap-1.5 rounded-md px-3 text-sm";
 /** The row's padding (px, p-0.5): where the first tab starts. */
 const PAD = 2;
-
-/**
- * The iOS rubber band: past an end, the pill moves less the further you pull.
- *
- * @param x - how far the pointer is past the end, in px
- * @param d - the room the pill may use, in px
- * @returns how far the pill moves past the end, in px (less than `d`)
- */
-export const rubber = (x: number, d: number) =>
-  (1 - 1 / ((x * 0.55) / d + 1)) * d;
 
 /**
  * The magnet between two tabs: the pill stays on a tab near each end.
@@ -108,7 +100,7 @@ export function YearTabs({
     x0: number;
     left0: number;
     on: boolean;
-    track: { t: number; x: number }[];
+    track: Track;
   } | null>(null);
   const swallow = useRef(false);
   /** What made the last input: a pick from the keyboard gets no motion. */
@@ -289,8 +281,7 @@ export function YearTabs({
       e.currentTarget.setPointerCapture(e.pointerId);
       setState("dragging");
     }
-    d.track.push({ t: e.timeStamp, x: e.clientX });
-    if (d.track.length > TRACK) d.track.shift();
+    record(d.track, e.timeStamp, e.clientX);
     follow(d.left0 + dx);
     glow(e);
   }
@@ -312,8 +303,7 @@ export function YearTabs({
     setTimeout(() => (swallow.current = false));
     // Step 3: On release, pick the year the flick points at, spring the pill to it
     // and change the view. A cancelled pointer puts the pill back, no change.
-    const [a, b] = [d.track[0], d.track.at(-1)!];
-    const v = a && b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0;
+    const v = velocity(d.track);
     const target = cancel
       ? tabs().find((t) => viewOf(t) === view)!
       : nearest(

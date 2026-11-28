@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
-import { rubber } from "@/components/year-tabs";
+import { record, rubber, velocity, type Track } from "@/lib/drag";
 
 /** A touch that starts this close (px) to a screen edge is left to the browser:
  *  the iOS and Android back swipes start there (published code uses 10 to 20 px). */
@@ -17,8 +17,6 @@ export const FLING = { distance: 25, speed: 0.4 };
 export const COMMIT = 0.25;
 /** The rubber band's room (px): the calendar moves less than this under the finger. */
 export const PULL = 96;
-/** Velocity is measured over this many of the last moves. */
-const TRACK = 6;
 
 /**
  * Decides if a press can start a swipe.
@@ -126,7 +124,7 @@ export function useCalendarSwipe(
       /** The hints' box (the calendar) at the lock, in window px. */
       top: number;
       height: number;
-      track: { t: number; x: number }[];
+      track: Track;
     } | null = null;
 
     /** Sets the hint of one direction; the other one hides. */
@@ -213,8 +211,7 @@ export function useCalendarSwipe(
         m.style.willChange = "translate";
         latest.current.onDrag?.();
       }
-      p.track.push({ t: e.timeStamp, x: e.clientX });
-      if (p.track.length > TRACK) p.track.shift();
+      record(p.track, e.timeStamp, e.clientX);
       // Step 3: The calendar follows on a rubber band; with no view that way,
       // a stiffer one.
       const dir = dx < 0 ? 1 : -1;
@@ -239,8 +236,7 @@ export function useCalendarSwipe(
       if (!p.locked) return;
       held.current = false;
       // Step 4: Spring back; a release that goes somewhere changes the view.
-      const [a, b] = [p.track[0], p.track.at(-1)];
-      const v = a && b && b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0;
+      const v = velocity(p.track);
       const dx = e.clientX - p.x0;
       const dir = e.type === "pointerup" ? swipeTo(dx, v, el!.clientWidth) : 0;
       const s = latest.current.swipe;

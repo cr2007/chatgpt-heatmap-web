@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import type { CalHeatmapDay, ChatCount, DayTitleBreakdown } from "@/lib/types";
 import { cn, formatDay, plural } from "@/lib/utils";
 import { PROVIDERS } from "@/lib/providers";
-import { rubber } from "@/components/year-tabs";
+import { record, rubber, velocity, type Track } from "@/lib/drag";
 
 /** Chats listed per provider before the rest fold into "+N more chats". */
 const MAX_ROWS = 5;
@@ -168,7 +168,7 @@ export function DaySheet({
     id: number;
     y0: number;
     on: boolean;
-    track: { t: number; y: number }[];
+    track: Track;
   } | null>(null);
 
   // A sheet taller than its room (a phone on its side, a busy day) scrolls:
@@ -210,8 +210,7 @@ export function DaySheet({
         : parseFloat(t) || 0;
       e.currentTarget.style.transition = "none";
     }
-    d.track.push({ t: e.timeStamp, y: e.clientY });
-    if (d.track.length > 6) d.track.shift();
+    record(d.track, e.timeStamp, e.clientY);
     const y = e.clientY - d.y0;
     e.currentTarget.style.translate = `0 ${y > 0 ? y : -rubber(-y, 24)}px`;
   }
@@ -222,8 +221,7 @@ export function DaySheet({
     drag.current = null;
     if (!d.on) return;
     const el = e.currentTarget;
-    const [a, b] = [d.track[0], d.track.at(-1)];
-    const v = a && b && b.t > a.t ? (b.y - a.y) / (b.t - a.t) : 0;
+    const v = velocity(d.track);
     const dy = e.clientY - d.y0;
     // A flick back up keeps it open, however far the pull went.
     const close =
