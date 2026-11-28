@@ -28,6 +28,6 @@
     "@types/react-dom": "~19.2.7",
     "bun-plugin-tailwind": "^0.1.2",
     "oxlint": "^1.93.0",
-    "tailwindcss": "^4.3.5"
+    "tailwindcss": "4.1.14"
   }
 }
