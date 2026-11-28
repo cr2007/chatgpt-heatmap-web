@@ -2,25 +2,33 @@ import { describe, expect, it } from "bun:test";
 import { dismissToast, getToasts, subscribeToasts, toast } from "./toast";
 
 describe("toast", () => {
-  it("keeps the newest 3, tells listeners, and dismisses by id", () => {
+  it("keeps every toast in order, tells listeners, and dismisses by id", () => {
+    // Other test files share the store: start from an empty list.
+    for (const t of getToasts()) dismissToast(t.id);
     let changes = 0;
     const unsubscribe = subscribeToasts(() => changes++);
-    for (const n of [1, 2, 3, 4]) toast("success", `loaded ${n}`);
+    toast("error", "bad.json: could not parse JSON");
+    for (const n of [1, 2, 3]) toast("success", `loaded ${n}`);
+    // A 4th toast waits; it does not push out the unread error.
     expect(getToasts().map((t) => t.text)).toEqual([
+      "bad.json: could not parse JSON",
+      "loaded 1",
       "loaded 2",
       "loaded 3",
-      "loaded 4",
     ]);
 
-    toast("error", "bad.json: could not parse JSON");
-    const error = getToasts().at(-1)!;
+    const error = getToasts()[0];
     expect(error.kind).toBe("error");
     dismissToast(error.id);
-    expect(getToasts().map((t) => t.text)).toEqual(["loaded 3", "loaded 4"]);
+    expect(getToasts().map((t) => t.text)).toEqual([
+      "loaded 1",
+      "loaded 2",
+      "loaded 3",
+    ]);
 
     unsubscribe();
     toast("success", "after unsubscribe");
-    expect(changes).toBe(6);
+    expect(changes).toBe(5);
   });
 });
 

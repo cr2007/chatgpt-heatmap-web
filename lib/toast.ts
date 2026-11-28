@@ -10,8 +10,8 @@ export interface Toast {
   action?: { label: string; run: () => void };
 }
 
-/** Toasts on screen at most; a new one pushes out the oldest. */
-const MAX_TOASTS = 3;
+/** Toasts on screen at most; a newer one waits until one leaves. */
+export const MAX_TOASTS = 3;
 
 let toasts: readonly Toast[] = [];
 let nextId = 1;
@@ -22,7 +22,8 @@ const emit = () => listeners.forEach((listener) => listener());
  * Shows a toast. Any code can call it; `<Toaster>` draws the list.
  *
  * @remarks
- * At most {@link MAX_TOASTS} stay on screen; a new one pushes out the oldest.
+ * The list keeps every toast until it is dismissed: `<Toaster>` shows the
+ * oldest {@link MAX_TOASTS}, so an unread error never drops for a newer toast.
  *
  * @param kind - "success" or "error".
  * @param text - The message.
@@ -34,7 +35,7 @@ export function toast(
   text: string,
   action?: Toast["action"],
 ): void {
-  toasts = [...toasts, { id: nextId++, kind, text, action }].slice(-MAX_TOASTS);
+  toasts = [...toasts, { id: nextId++, kind, text, action }];
   emit();
 }
 
