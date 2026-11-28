@@ -44,7 +44,8 @@ export function ExportPanel({
   /** Gets the new open state after each toggle. */
   onOpen: (open: boolean) => void;
 }) {
-  const keys = PROVIDERS.filter((p) => loaded[p.key]).map((p) => p.key);
+  const shown = PROVIDERS.filter((p) => loaded[p.key]);
+  const keys = shown.map((p) => p.key);
   return (
     <details
       id="export-panel"
@@ -53,7 +54,7 @@ export function ExportPanel({
       className="group/panel border-t border-zinc-200/80 dark:border-zinc-800/80"
     >
       <summary className="mx-auto flex h-11 w-full max-w-6xl cursor-pointer list-none items-center gap-2 px-5 text-sm text-zinc-600 transition-colors duration-(--dur-press) ease-out select-none active:bg-zinc-900/5 sm:px-8 dark:text-zinc-400 dark:active:bg-white/10 [&::-webkit-details-marker]:hidden">
-        {PROVIDERS.filter((p) => loaded[p.key]).map((p) => (
+        {shown.map((p) => (
           <span
             key={p.key}
             aria-hidden="true"
