@@ -117,7 +117,9 @@ export function AddExport({
     if (e.newState !== "open" || !help.current) return;
     const b = help.current.getBoundingClientRect();
     const pane = help.current.closest(".fold-pane")?.getBoundingClientRect();
-    const width = document.documentElement.clientWidth;
+    // The root's box, not clientWidth: with a classic scrollbar and
+    // scrollbar-gutter, Chromium's clientWidth counts the gutter (320 for 305).
+    const width = document.documentElement.offsetWidth;
     const [left, right] = pane ? [pane.left, pane.right] : [0, width];
     const el = e.currentTarget;
     // Step 1.1: Its width (the class: 24rem at most), so its left edge stays
@@ -236,8 +238,11 @@ export function AddExport({
         </button>
       )}
       {HAS_POPOVER && (
+        // Step 2.1: A dialog, as it holds the provider switch.
         <div
           id="export-help"
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a <dialog popover> takes focus when it opens, also on a hover
+          role="dialog"
           popover="auto"
           aria-labelledby="export-help-title"
           onBeforeToggle={place}
