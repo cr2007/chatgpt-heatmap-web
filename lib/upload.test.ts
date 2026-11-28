@@ -22,6 +22,14 @@ describe("loadExports", () => {
     expect(r.exports.claude?.chats).toHaveLength(4);
   });
 
+  it("counts a ChatGPT chat once when the same file comes twice", async () => {
+    const r = await loadExports([
+      fixture("chatgpt-export.json"),
+      fixture("chatgpt-export.json"),
+    ]);
+    expect(r.ok && r.exports.chatgpt?.chats).toHaveLength(7);
+  });
+
   it("leaves out a provider the batch does not include", async () => {
     const r = await loadExports([fixture("claude-export.json")]);
     expect(r.ok && Object.keys(r.exports)).toEqual(["claude"]);
