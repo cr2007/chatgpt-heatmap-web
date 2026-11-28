@@ -6,7 +6,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { CircleAlert, CircleCheck, X } from "lucide-react";
-import { rubber } from "@/components/year-tabs";
+import { rubber } from "@/lib/drag";
 import { getFileDrag, subscribeFileDrag } from "@/lib/file-drag";
 import {
   MAX_TOASTS,
