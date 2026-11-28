@@ -858,19 +858,8 @@
   animation: fadeSlideUp 0.4s var(--ease-out) forwards;
 }
 
-/* The day tooltip fades and grows in. Same frames as tw-animate-css's
-   `animate-in fade-in-0 zoom-in-95 duration-100`, which this replaces. */
-@keyframes tooltip-in {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-}
-@utility animate-tooltip-in {
-  animation: tooltip-in 100ms ease;
-}
-
-/* A popover grows from its trigger (set transform-origin on it). */
+/* A popover grows from its trigger (set transform-origin on it). A
+   tooltip or a list takes the same frames, faster. */
 @keyframes pop-in {
   from {
     opacity: 0;
@@ -879,6 +868,9 @@
 }
 @utility animate-pop-in {
   animation: pop-in var(--dur-ui) var(--ease-out);
+}
+@utility animate-tooltip-in {
+  animation: pop-in var(--dur-micro) var(--ease-out);
 }
 
 /* The day sheet (components/day-details.tsx, DaySheet) slides up from the
