@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeftRight, FlaskConical, X } from "lucide-react";
+import { ArrowLeftRight, FlaskConical } from "lucide-react";
 import { AddExport } from "@/components/add-export";
 import { AppBar } from "@/components/app-bar";
 import { CalendarHeatmap } from "@/components/calendar-heatmap";
@@ -466,24 +466,14 @@ export default function Home() {
     </p>
   );
   const drop = <PageDrop onFiles={upload.processFiles} />;
-  // An upload error stays readable after its toast leaves (the toast
-  // announces it, so no alert role here).
+  // An upload error stays readable after its toast leaves, until the next
+  // upload or a Remove (the toast announces it, so no alert role here).
   const uploadError = upload.error && (
     <p
       id="upload-error"
-      className="flex items-start gap-2 text-sm wrap-anywhere text-red-600 dark:text-red-400"
+      className="text-sm wrap-anywhere text-red-600 dark:text-red-400"
     >
       {upload.error}
-      <button
-        type="button"
-        onClick={upload.clearError}
-        aria-label="Dismiss the error"
-        title="Dismiss the error"
-        // The ::before widens the hit area to 40 px without a bigger icon.
-        className="relative ml-auto grid size-6 shrink-0 place-items-center rounded-full text-zinc-500 transition-[background-color,color,scale] duration-(--dur-micro) ease-out before:absolute before:-inset-2 before:content-[''] hover:bg-zinc-100 hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden active:scale-[0.92] dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
-      >
-        <X aria-hidden="true" size={14} />
-      </button>
     </p>
   );
 
