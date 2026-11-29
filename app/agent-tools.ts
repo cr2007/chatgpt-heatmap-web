@@ -31,8 +31,6 @@ export interface Tool {
   execute: (input: Record<string, unknown>) => Promise<unknown>;
 }
 
-const viewName = (v: YearView) => (v === "all" ? "all" : String(v));
-
 /**
  * The page's WebMCP tools: read the state and a day, pick a view, set the
  * time zone, set the theme.
@@ -48,8 +46,8 @@ const viewName = (v: YearView) => (v === "all" ? "all" : String(v));
  */
 export function agentTools(page: AgentPage): Tool[] {
   const state = () => ({
-    views: page.views().map(viewName),
-    view: viewName(page.view()),
+    views: page.views().map(String),
+    view: String(page.view()),
     timeZone: page.timeZone(),
     theme: page.dark() ? "dark" : "light",
   });
@@ -92,12 +90,12 @@ export function agentTools(page: AgentPage): Tool[] {
         required: ["view"],
       },
       execute: async ({ view }) => {
-        const next = page.views().find((v) => viewName(v) === String(view));
+        const next = page.views().find((v) => String(v) === String(view));
         if (next === undefined)
           return { error: `No view "${view}".`, ...state() };
         page.pickView(next);
         // React draws the change later, so the state still has the old view.
-        return { ...state(), view: viewName(next) };
+        return { ...state(), view: String(next) };
       },
     },
     {
@@ -111,8 +109,9 @@ export function agentTools(page: AgentPage): Tool[] {
       },
       execute: async ({ query }) => {
         index ??= buildIndex(zoneList());
-        const [best] = searchZones(index, String(query ?? ""), 1);
-        if (!String(query ?? "").trim() || !best)
+        const q = String(query ?? "");
+        const [best] = searchZones(index, q, 1);
+        if (!q.trim() || !best)
           return { error: `No time zone matches "${query}".`, ...state() };
         page.setTimeZone(best.zone);
         return { ...state(), timeZone: best.zone };
@@ -151,6 +150,7 @@ export function registerAgentTools(page: AgentPage, signal: AbortSignal) {
       };
     }
   ).modelContext;
+  // Chromium returns a promise that rejects on a duplicate name.
   for (const tool of agentTools(page))
     Promise.resolve(context?.registerTool(tool, { signal })).catch(() => {});
 }
