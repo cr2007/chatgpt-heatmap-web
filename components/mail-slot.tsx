@@ -67,7 +67,7 @@ export function MailSlot({
   /** The upload error, or "" when there is none. */
   error: string;
   /** Reads the files; resolves true when they loaded. */
-  onFiles: (files: ArrayLike<File>) => Promise<boolean>;
+  onFiles: (files: File[]) => Promise<boolean>;
   /** True while cards are on their way in, so the page keeps this screen. */
   onPosting: (posting: boolean) => void;
 }) {
@@ -153,7 +153,7 @@ export function MailSlot({
   /**
    * Starts the drop moment and the read.
    *
-   * @param list - the dropped or picked files
+   * @param all - the dropped or picked files
    * @param x - where the cards start, in client px
    * @param y - where the cards start, in client px
    * @see {@link insertCards}

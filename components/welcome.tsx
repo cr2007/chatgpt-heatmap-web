@@ -30,7 +30,7 @@ export function Welcome({
   fold,
 }: {
   /** The page's upload ({@link useUpload}), so an upload keeps its progress
-   *  and can be cancelled after this screen gives way to the loaded one. */
+   *  after this screen gives way to the loaded one. */
   upload: ReturnType<typeof useUpload>;
   /** The IANA zone that the days are counted in. */
   timeZone: string;

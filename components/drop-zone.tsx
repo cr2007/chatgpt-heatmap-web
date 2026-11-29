@@ -30,7 +30,7 @@ export function DropZone({
   onFiles,
 }: {
   /** Reads the dropped files. */
-  onFiles: (files: FileList) => Promise<unknown>;
+  onFiles: (files: File[]) => unknown;
 }) {
   const [isDragging, setIsDragging] = useState(false);
   const [absorbing, setAbsorbing] = useState(false);
@@ -101,13 +101,13 @@ export function DropZone({
         if (!e.currentTarget.contains(e.relatedTarget as Node | null))
           setIsDragging(false);
       }}
-      onDrop={async (e) => {
+      onDrop={(e) => {
         e.preventDefault();
         setIsDragging(false);
         // Step 3: The well collapses into the drop point, then reading starts.
         setAbsorbing(true);
         setTimeout(() => setAbsorbing(false), ABSORB);
-        await onFiles(e.dataTransfer.files);
+        onFiles(Array.from(e.dataTransfer.files));
       }}
     >
       <span aria-hidden="true" className="drop-well" />
