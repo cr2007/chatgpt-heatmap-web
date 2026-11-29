@@ -40,9 +40,11 @@
  * count" note that outlast their toasts (+0.5 kB); the day sheet from the
  * keyboard, Escape on the card and the drags, the sheet that keeps the day
  * in view, every chat of a day (+0.5 kB); the toast queue, the zone field
- * focus and list placement (+0.3 kB); and the WebMCP agent tools (+0.7 kB).
+ * focus and list placement (+0.3 kB); and the WebMCP agent tools (+0.7 kB);
+ * CSS to 13.5 kB for the day's chat list that scrolls by itself, with a
+ * shadow at each edge that has more chats (13.36 kB).
  */
-const BUDGET = { js: 113_500, css: 13_250 } as const;
+const BUDGET = { js: 113_500, css: 13_500 } as const;
 
 // Step 1: Gzip every JS and CSS file in dist/ and add up the sizes per type.
 const totals = { js: 0, css: 0 };
