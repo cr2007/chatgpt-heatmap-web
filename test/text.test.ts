@@ -15,6 +15,7 @@ const DIRS = [
   "src",
   "test",
   "dev",
+  "e2e",
   ".github",
 ];
 
