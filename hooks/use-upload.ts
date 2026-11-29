@@ -175,12 +175,12 @@ export function useUpload({
    * While a read runs, new files are refused with a toast, and the read
    * goes on: it can be a large file, and the user drops the new files again.
    *
-   * @param fileList - The dropped or picked files.
+   * @param files - The dropped or picked files.
    * @returns True when the exports loaded (the mail slot pushes its card
    *   in), false on an error or while another read runs.
    */
   const processFiles = useCallback(
-    async (fileList: ArrayLike<File>): Promise<boolean> => {
+    async (files: File[]): Promise<boolean> => {
       // Step 1: Keep a read that runs.
       if (reading.current) {
         notify("error", BUSY);
@@ -192,7 +192,7 @@ export function useUpload({
       setUploads((n) => n + 1);
       // Step 2: Read and report it (`readUpload`).
       try {
-        return await readUpload(Array.from(fileList), {
+        return await readUpload(files, {
           onProgress: setProgress,
           onStream,
           onLoad,

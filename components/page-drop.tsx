@@ -25,7 +25,7 @@ export function PageDrop({
   onFiles,
 }: {
   /** Reads the dropped files. */
-  onFiles: (files: FileList) => Promise<unknown>;
+  onFiles: (files: File[]) => unknown;
 }) {
   const drag = useSyncExternalStore(subscribeFileDrag, getFileDrag);
   const [holding, setHolding] = useState(false);
