@@ -6,7 +6,7 @@ for (const [name, type] of ENGINES)
   describe(name, () => {
     const open = useApp(type);
 
-    test("zone: a city with a typo, picked with Enter, changes the days and keeps focus", async () => {
+    test("zone: a city with a typo, picked with Enter, changes the days and keeps focus; the option reads as words", async () => {
       const page = await open();
       await load(page, GPT, CLAUDE);
       const busiest = page.locator("#figure-busiest-day");
@@ -14,7 +14,12 @@ for (const [name, type] of ENGINES)
       const field = page.locator("#bar-time-zone");
       await field.focus();
       await page.keyboard.type("kolkta");
-      await page.locator("[role=option]").first().waitFor();
+      const first = page.locator("[role=option]").first();
+      await first.waitFor();
+      // The parts of a name have spaces, so a screen reader reads words.
+      expect(await first.textContent()).toMatch(
+        /^Kolkata India India Standard Time GMT\+5:30$/,
+      );
       await page.keyboard.press("Enter");
       // Kolkata is UTC+5:30, so the Claude prompt of 20:00 UTC on Mar 14 moves to Mar 15.
       await eventually(async () =>

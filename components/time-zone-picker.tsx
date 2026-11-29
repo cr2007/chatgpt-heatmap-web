@@ -289,8 +289,8 @@ export function TimeZonePicker({
                       {e.city}
                     </span>
                     {/* The country, or the area for UTC; not twice for a
-                        city-state ("Qatar Qatar"). The space keeps the name
-                        "Kolkata India", not "KolkataIndia". */}
+                        city-state ("Qatar Qatar"). The spaces keep the name
+                        "Kolkata India India Standard Time UTC+5:30", not run together. */}
                     {(e.country || e.area) && e.country !== e.city && (
                       <>
                         {" "}
@@ -298,11 +298,11 @@ export function TimeZonePicker({
                           {e.country || e.area}
                         </span>
                       </>
-                    )}
+                    )}{" "}
                     <span className="block truncate text-xs text-zinc-600 dark:text-zinc-400">
                       {e.long}
                     </span>
-                  </span>
+                  </span>{" "}
                   <span className="shrink-0 text-xs text-zinc-600 tabular-nums dark:text-zinc-400">
                     {e.offset}
                   </span>
