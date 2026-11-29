@@ -50,6 +50,7 @@ describe("searchZones", () => {
     ["india standard time", "Asia/Kolkata"],
     // Typos: 1 wrong letter in a short name, 2 in a long one.
     ["dubay", "Asia/Dubai"],
+    ["dubia", "Asia/Dubai"], // two letters swapped
     ["londn", "Europe/London"],
     ["tokio", "Asia/Tokyo"],
     ["newyork", "America/New_York"],

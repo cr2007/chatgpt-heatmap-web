@@ -20,6 +20,9 @@ describe("detectFormat", () => {
     ["unknown", []],
     ["unknown", [{ foo: "bar" }]],
     ["unknown", [{ create_time: "string", mapping: {} }]],
+    ["unknown", [{ create_time: 1, mapping: null }]],
+    ["unknown", [{ create_time: 1, mapping: 5 }]],
+    ["unknown", [{ created_at: "x", chat_messages: "no" }]],
   ] as [ReturnType<typeof detectFormat>, unknown[]][])(
     "detects %s",
     (expected, input) => {
@@ -39,10 +42,6 @@ describe("titles", () => {
     expect(titles).not.toContain("   ");
     // A chat really named "Untitled" keeps its name, once.
     expect(titles.filter((t) => t === "Untitled")).toHaveLength(1);
-  });
-
-  it("keeps a null ChatGPT title empty", () => {
-    expect(parseChatGPT([{ title: null, mapping: {} }])[0]?.title).toBe("");
   });
 });
 
@@ -91,6 +90,24 @@ describe("parseClaude", () => {
     ]);
     expect(parseClaude([{ name: "Map", chat_messages: { a: 1 } }])).toEqual([
       { title: "Map", times: [] },
+    ]);
+  });
+});
+
+describe("null parts", () => {
+  it("reads a null conversation, node or message as empty", () => {
+    const gpt = parseChatGPT([
+      null,
+      { title: "n", mapping: { a: null, b: {} } },
+    ]);
+    expect(gpt).toEqual([
+      { title: "", times: [] },
+      { title: "n", times: [] },
+    ]);
+    const cl = parseClaude([null, { name: "n", chat_messages: [null] }]);
+    expect(cl).toEqual([
+      { title: "", times: [] },
+      { title: "n", times: [] },
     ]);
   });
 });
@@ -150,6 +167,18 @@ describe("prompt dates", () => {
     });
     expect(c.times).toEqual([Date.UTC(2022, 10, 30)]);
     expect(c.outside).toBe(3);
+  });
+});
+
+describe("prompt dates, the upper edge", () => {
+  it("counts a time 12 hours ahead (clock skew), not 36", () => {
+    const msg = (h: number) => ({
+      sender: "human",
+      created_at: new Date(Date.now() + h * 36e5).toISOString(),
+    });
+    const c = summarizeClaude({ chat_messages: [msg(12), msg(36)] });
+    expect(c.times).toHaveLength(1);
+    expect(c.outside).toBe(1);
   });
 });
 
