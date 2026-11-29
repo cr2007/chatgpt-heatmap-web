@@ -911,6 +911,54 @@
 .day-sheet[data-scrolls] {
   overflow-y: auto;
 }
+/* A day's long chat list scrolls inside the sheet or the pane. A shadow
+   shows at an edge only while more chats lie beyond it: a scroll-driven
+   animation on the list's own scroll (modern-web-guidance,
+   scrollability-affordance-hints). With no support, the scrollbar alone
+   shows it. */
+.chat-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  --edge: color-mix(in oklab, var(--color-zinc-950) 14%, transparent);
+}
+.dark .chat-scroll {
+  --edge: color-mix(in oklab, black 70%, transparent);
+}
+.chat-scroll::before,
+.chat-scroll::after {
+  content: "";
+  display: block;
+  position: sticky;
+  block-size: 0.75rem;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  animation: chat-edge linear both;
+  animation-timeline: scroll();
+}
+.chat-scroll::before {
+  inset-block-start: 0;
+  margin-block-end: -0.75rem;
+  background: radial-gradient(farthest-side at 50% 0, var(--edge), transparent);
+  animation-range: 0 2rem;
+}
+.chat-scroll::after {
+  inset-block-end: 0;
+  margin-block-start: -0.75rem;
+  background: radial-gradient(
+    farthest-side at 50% 100%,
+    var(--edge),
+    transparent
+  );
+  animation-direction: reverse;
+  animation-range: calc(100% - 2rem) 100%;
+}
+@keyframes chat-edge {
+  to {
+    opacity: 1;
+  }
+}
 
 /* The calendar swipe's hint (components/calendar-swipe.ts) names the view
    a release goes to; it fills with the accent once the release would go. */

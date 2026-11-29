@@ -193,6 +193,8 @@ export function DaySheet({
     if (drag.current || !e.isPrimary || t.closest("button")) return;
     if (ref.current?.hasAttribute("data-scrolls") && !t.closest("[data-grab]"))
       return;
+    // A press in the chat list scrolls the list, not the sheet.
+    if (t.closest(".chat-scroll")) return;
     drag.current = { id: e.pointerId, y0: e.clientY, on: false, track: [] };
   }
   // Step 2: Down, it follows the finger 1:1; up, a short rubber band.
@@ -360,7 +362,14 @@ function ChatList({
               <summary className="cursor-pointer rounded-sm hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden dark:hover:text-zinc-100">
                 {more}
               </summary>
-              <ul className="mt-0.5 space-y-0.5">
+              {/* A long list scrolls by itself, so the date and the close
+                  button stay in view; Tab reaches it for the arrow keys. */}
+              <ul
+                // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Safari makes no scroller focusable
+                tabIndex={0}
+                aria-label={more}
+                className="chat-scroll mt-0.5 max-h-[min(16rem,40dvh)] space-y-0.5 rounded-sm pe-1 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden"
+              >
                 {chats.slice(MAX_ROWS).map(row)}
               </ul>
             </details>
