@@ -556,10 +556,14 @@ export function CalendarHeatmap({
   // The sheet keeps its day in view: the page scrolls the day between the
   // sticky top (the bar, a phone's year tabs) and the sheet.
   const sheetFor = tip?.sheet ? tip.day : null;
-  // While the sheet is open, the page has room below it (see below).
+  // The page keeps the room below it (set below) while the sheet is open. It is
+  // kept apart from the effect below, so a new day never drops it: the page would clamp its scroll.
   const sheetOpen = !!sheetFor;
   useEffect(() => {
-    if (sheetOpen) return () => void (document.body.style.paddingBottom = "");
+    if (!sheetOpen) return;
+    return () => {
+      document.body.style.paddingBottom = "";
+    };
   }, [sheetOpen]);
   useEffect(() => {
     const sheet = sheetFor ? document.getElementById(sheetId) : null;
