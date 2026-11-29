@@ -31,6 +31,26 @@ describe("summarize", () => {
     });
   });
 
+  it("keeps the earliest of two equal longest runs", () => {
+    const tie = {
+      "2025-01-01": day(1),
+      "2025-01-02": day(1),
+      "2025-01-05": day(1),
+      "2025-01-06": day(1),
+    };
+    expect(summarize(tie)!.streak).toEqual({
+      days: 2,
+      from: "2025-01-01",
+      to: "2025-01-02",
+    });
+  });
+
+  it("makes one active day a run of one", () => {
+    const s = summarize({ "2025-03-04": day(2) })!;
+    expect(s.streak).toEqual({ days: 1, from: "2025-03-04", to: "2025-03-04" });
+    expect(s.busiest).toEqual({ day: "2025-03-04", count: 2 });
+  });
+
   it("keeps the earliest of two busiest days", () => {
     expect(summarize(data)!.busiest).toEqual({ day: "2025-01-01", count: 4 });
   });

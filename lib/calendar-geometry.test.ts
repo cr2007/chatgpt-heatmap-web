@@ -121,6 +121,26 @@ describe("layoutCalendar", () => {
     );
   });
 
+  it("labels the twelve months in order", () => {
+    const { labels } = layoutCalendar(2024, 2024, false);
+    expect(
+      labels.filter((l) => l.key.startsWith("m2024")).map((l) => l.text),
+    ).toEqual([
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ]);
+  });
+
   it("puts each month label over the week of its first day", () => {
     const { cells, labels } = layoutCalendar(2024, 2024, false);
     const march1 = cells.find((c) => c.day === "2024-03-01")!;

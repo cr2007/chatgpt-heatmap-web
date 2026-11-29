@@ -37,10 +37,7 @@ describe("loadExports", () => {
   it("reports progress up to 1, with the chats read so far", async () => {
     const seen: number[] = [];
     await loadExports([fixture("chatgpt-export.json")], {
-      onProgress: (fraction, partial) => {
-        seen.push(fraction);
-        expect(partial.chatgpt?.chats.length ?? 0).toBeGreaterThanOrEqual(0);
-      },
+      onProgress: (fraction) => seen.push(fraction),
     });
     expect(seen.at(-1)).toBe(1);
   });
@@ -134,8 +131,8 @@ describe("loadExports", () => {
           start: (ctl) => ctl.error(new Error("disk gone")),
         }),
     };
-    expect(loadExports([endless, broken])).rejects.toThrow("disk gone");
-    await Bun.sleep(50);
+    await expect(loadExports([endless, broken])).rejects.toThrow("disk gone");
+    await Bun.sleep(50); // the cancel of the other file is async
     expect(cancelled).toBe(true);
   });
 

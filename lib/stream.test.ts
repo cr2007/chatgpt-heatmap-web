@@ -94,18 +94,35 @@ describe("readArray", () => {
     ["a bad element", "[{a:1}]", "could not parse JSON"],
   ])("rejects %s", async (_, text, message) => {
     const run = collect(streamOf(encode(text)));
-    expect(run).rejects.toThrow(StreamError);
-    expect(run).rejects.toThrow(message);
+    await expect(run).rejects.toThrow(StreamError);
+    await expect(run).rejects.toThrow(message);
   });
 
   it("skips primitive elements, so an array of numbers yields nothing", async () => {
     expect(await collect(streamOf(encode("[1, 2, 3]")))).toEqual([]);
   });
 
-  it("stops when the signal aborts", async () => {
+  it("stops when the signal is already aborted", async () => {
     const ctl = new AbortController();
     ctl.abort(new Error("cancelled"));
     const gen = readArray(streamOf(encode("[{}]")), ctl.signal);
-    expect(gen.next()).rejects.toThrow("cancelled");
+    await expect(gen.next()).rejects.toThrow("cancelled");
+  });
+
+  it("stops a read that waits for data when the signal aborts", async () => {
+    const ctl = new AbortController();
+    const waiting = new ReadableStream<Uint8Array>({
+      start: (c) => c.enqueue(encode("[")),
+    });
+    const gen = readArray(waiting, ctl.signal);
+    await gen.next();
+    const second = gen.next();
+    ctl.abort(new Error("cancelled"));
+    await expect(second).rejects.toThrow("cancelled");
+  });
+
+  it("skips CRLF, tabs and spaces, also before the array", async () => {
+    const text = '\r\n\t [\r\n\t{"a":1} ,\r\n\t{"b":[2]}\r\n]\r\n';
+    expect(await collect(streamOf(encode(text)))).toEqual(JSON.parse(text));
   });
 });

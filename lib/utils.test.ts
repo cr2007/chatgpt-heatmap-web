@@ -29,7 +29,6 @@ describe("plural", () => {
 describe("plural with large counts", () => {
   it("groups digits in the reader's locale", () => {
     expect(plural(1284, "chat")).toBe(`${(1284).toLocaleString()} chats`);
-    expect(plural(1, "conversation")).toBe("1 conversation");
   });
 });
 
