@@ -1,7 +1,9 @@
 import { describe, it, expect } from "bun:test";
+import { check, randomJson, type Random } from "../test/property";
 import {
   dayFormatter,
   detectFormat,
+  FIRST_PROMPT,
   outsideCount,
   outsideNote,
   summarizeChatGPT,
@@ -203,5 +205,135 @@ describe("outsideNote", () => {
       "1 prompt with a date before November 2022 or in the future does not count.",
     );
     expect(outsideNote(2)).toStartWith("2 prompts with a date");
+  });
+});
+
+/**
+ * A random conversation: any JSON value, or an export shape whose fields
+ * often have the wrong type.
+ */
+function randomConversation(r: Random, size: number): unknown {
+  const any = () => randomJson(r, size, 2);
+  const maybe = <T>(right: () => T) => (r.bool() ? right() : any());
+  const gptMessage = () => ({
+    author: maybe(() => ({ role: maybe(() => "user") })),
+    create_time: maybe(() => r.int(1.6e9, 1.8e9)),
+    content: any(),
+    metadata: any(),
+  });
+  const claudeMessage = () => ({
+    sender: maybe(() => "human"),
+    created_at: maybe(() => "2024-03-10T12:00:00Z"),
+  });
+  const list = <T>(make: () => T) =>
+    Array.from({ length: r.int(0, size) }, make);
+  return r.pick([
+    any,
+    () => ({
+      title: any(),
+      create_time: maybe(() => 1.7e9),
+      mapping: maybe(() =>
+        Object.fromEntries(
+          list(() => [
+            String(r.int(0, 99)),
+            maybe(() => ({ message: maybe(gptMessage) })),
+          ]),
+        ),
+      ),
+    }),
+    () => ({
+      name: any(),
+      created_at: maybe(() => "2024-03-10T12:00:00Z"),
+      chat_messages: maybe(() => list(() => maybe(claudeMessage))),
+    }),
+  ])();
+}
+
+describe("summarize, random conversations", () => {
+  it("never throws, and keeps only times in the counted range", async () => {
+    await check(randomConversation, (conversation) => {
+      const latest = Date.now() + 864e5;
+      for (const summarizeOne of [summarizeChatGPT, summarizeClaude]) {
+        const s = summarizeOne(conversation);
+        expect(typeof s.title).toBe("string");
+        for (const t of s.times) {
+          expect(t).toBeGreaterThanOrEqual(FIRST_PROMPT);
+          expect(t).toBeLessThanOrEqual(latest);
+        }
+      }
+      // Upload passes only objects and arrays to detectFormat.
+      if (typeof conversation === "object" && conversation !== null)
+        detectFormat([conversation]);
+    });
+  });
+
+  it("counts a prompt time only from ChatGPT's launch to one day from now", async () => {
+    const now = Date.now();
+    await check(
+      (r, size) =>
+        // Whole seconds, so the ChatGPT time in seconds is exact.
+        Array.from({ length: r.int(0, size) }, () =>
+          r.pick([
+            () => r.int(-1e8, FIRST_PROMPT / 1000 - 1) * 1000, // before the launch
+            () => r.int(FIRST_PROMPT / 1000, now / 1000 - 60) * 1000, // counts
+            () => r.int((now + 864e5) / 1000 + 60, 8.64e12) * 1000, // after tomorrow
+          ])(),
+        ),
+      (times) => {
+        const counted = times.filter((t) => t >= FIRST_PROMPT && t <= now);
+        const gpt = summarizeChatGPT({
+          mapping: Object.fromEntries(
+            times.map((t, i) => [
+              i,
+              { message: { author: { role: "user" }, create_time: t / 1000 } },
+            ]),
+          ),
+        });
+        const claude = summarizeClaude({
+          chat_messages: times.map((t) => ({
+            sender: "human",
+            created_at: new Date(t).toISOString(),
+          })),
+        });
+        for (const s of [gpt, claude]) {
+          expect(s.times.toSorted()).toEqual(counted.toSorted());
+          expect(s.outside ?? 0).toBe(times.length - counted.length);
+        }
+      },
+    );
+  });
+});
+
+describe("dayFormatter, random zone changes", () => {
+  it("matches Intl when the zone changes between calls", async () => {
+    const zones = [
+      "UTC",
+      "America/New_York",
+      "Asia/Kolkata",
+      "Asia/Kathmandu",
+      "Pacific/Chatham",
+    ];
+    const plain = new Map(
+      zones.map((timeZone) => [
+        timeZone,
+        new Intl.DateTimeFormat("sv-SE", {
+          timeZone,
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        }),
+      ]),
+    );
+    await check(
+      (r, size) =>
+        Array.from({ length: size }, () => ({
+          zone: r.pick(zones),
+          ms: r.int(FIRST_PROMPT, Date.UTC(2027, 0, 1)),
+        })),
+      (calls) => {
+        for (const { zone, ms } of calls)
+          expect(dayFormatter(zone)(ms)).toBe(plain.get(zone)!.format(ms));
+      },
+    );
   });
 });
