@@ -10,6 +10,7 @@
     "test": "bun test",
     "lint": "oxlint --deny-warnings",
     "size": "bun scripts/check-size.ts",
+    "release": "bun scripts/release.ts",
     "e2e": "bun scripts/build.ts && bun test --timeout 30000 ./e2e/*.e2e.ts"
   },
   "author": {
