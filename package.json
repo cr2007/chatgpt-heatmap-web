@@ -20,8 +20,7 @@
     "clsx": "^2.1.1",
     "lucide-react": "^1.71.0",
     "react": "~19.2.9",
-    "react-dom": "~19.2.9",
-    "tailwind-merge": "^3.7.0"
+    "react-dom": "~19.2.9"
   },
   "devDependencies": {
     "@types/bun": "^1.4.4",

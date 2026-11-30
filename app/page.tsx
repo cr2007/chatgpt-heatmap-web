@@ -35,7 +35,6 @@ import { SYSTEM_ZONE } from "@/lib/time-zones";
 import { toast } from "@/lib/toast";
 import type { LoadedExport, Provider } from "@/lib/types";
 import type { Exports as PartialExports } from "@/lib/upload";
-import { cn } from "@/lib/utils";
 import { loadTestData, type Exports } from "@/app/dev-data";
 import type { AgentPage } from "@/app/agent-tools";
 import { useThemeToggle } from "@/hooks/use-theme-toggle";
@@ -430,10 +429,11 @@ export default function Home() {
   const controls = ready && (
     <div
       id="calendar-controls"
-      className={cn(
-        "flex flex-wrap items-center justify-between gap-3",
-        pinTabs && "contents",
-      )}
+      className={
+        pinTabs
+          ? "contents"
+          : "flex flex-wrap items-center justify-between gap-3"
+      }
     >
       <div
         className={

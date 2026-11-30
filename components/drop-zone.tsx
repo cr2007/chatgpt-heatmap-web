@@ -81,12 +81,12 @@ export function DropZone({
       id="page-drop-file-zone"
       data-drag={phase}
       className={cn(
-        "drop-zone relative flex h-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed bg-white/70 px-6 transition-[border-color,background-color,scale] duration-200 dark:bg-zinc-900/70",
+        "drop-zone relative flex h-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed px-6 transition-[border-color,background-color,scale] duration-200 dark:bg-zinc-900/70",
         phase === "no"
-          ? "border-zinc-300 dark:border-zinc-700"
+          ? "border-zinc-300 bg-white/70 dark:border-zinc-700"
           : phase === "ready"
             ? "border-accent/60 bg-accent/[0.03]"
-            : "border-accent/70 scale-[1.01]",
+            : "border-accent/70 bg-white/70 scale-[1.01]",
       )}
       onDragOver={(e) => {
         // Not taken: the window refuses it, so the cursor shows no copy.

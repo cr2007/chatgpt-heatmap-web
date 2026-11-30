@@ -1,15 +1,12 @@
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
-
 /**
- * Joins class names and lets a later Tailwind class win over an earlier one.
+ * Joins class names (strings, arrays or condition maps), as `clsx` does.
  *
- * @param inputs - Class names, arrays or condition maps, as `clsx` takes them.
- * @returns One class string with Tailwind conflicts resolved.
+ * @remarks
+ * No class may set what another one in the same call sets: nothing merges
+ * them (tailwind-merge did, for 8.8 kB gzip and two real conflicts). Write
+ * the variants as one ternary instead.
  */
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
+export { clsx as cn } from "clsx";
 
 /** Formats counts in the reader's locale, for example "1,284". */
 const number = new Intl.NumberFormat();
