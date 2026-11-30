@@ -6,6 +6,12 @@ const AXE = await Bun.file(require.resolve("axe-core/axe.min.js")).text();
 
 /** The axe rules that fail on the page, each with its first places. */
 async function violations(page: App) {
+  // Check the page at rest: mid fade-in a colour reads paler (Firefox in CI).
+  await page.evaluate(() =>
+    Promise.all(
+      document.getAnimations().map((a) => a.finished.catch(() => {})),
+    ),
+  );
   // An evaluated script, not a script tag: the build's CSP blocks inline scripts.
   await page.evaluate(AXE);
   return page.evaluate(async () => {
