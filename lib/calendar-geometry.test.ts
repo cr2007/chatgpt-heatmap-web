@@ -6,6 +6,7 @@ import {
   level,
   quartiles,
 } from "./calendar-geometry";
+import { check } from "../test/property";
 
 const STEP = CELL + 2;
 
@@ -177,5 +178,32 @@ describe("fitScale", () => {
 
   it("is 1 before the panel is measured", () => {
     expect(fitScale({ width: 0, height: 0 }, layout, false)).toBe(1);
+  });
+});
+
+describe("quartiles and level, random counts", () => {
+  it("puts about a quarter of the active days on each level, in count order", async () => {
+    await check(
+      (r, size) => {
+        // Distinct counts, so the share of each level is exact.
+        const counts = new Set<number>();
+        for (let n = r.int(1, size * 3); n > 0; n--) counts.add(r.int(1, 1000));
+        return [...counts, ...Array<number>(r.int(0, 3)).fill(0)];
+      },
+      (counts) => {
+        const edges = quartiles(counts);
+        const active = counts.filter((n) => n > 0).sort((a, b) => a - b);
+        const levels = active.map((n) => level(n, edges));
+        // Nearest rank: levels 1 to k hold ceil(k / 4 of the days).
+        for (const k of [1, 2, 3])
+          expect(levels.filter((l) => l <= k)).toHaveLength(
+            Math.ceil((k * active.length) / 4),
+          );
+        expect(levels).toEqual([...levels].sort());
+        expect(
+          counts.filter((n) => n === 0).map((n) => level(n, edges)),
+        ).toEqual(counts.filter((n) => n === 0).map(() => 0));
+      },
+    );
   });
 });
