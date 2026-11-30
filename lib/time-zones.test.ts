@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { check, randomString } from "../test/property";
 import {
   buildIndex,
   distance,
@@ -90,6 +91,48 @@ describe("searchZones", () => {
   it("does not read the prototype of the abbreviation table", () => {
     for (const q of ["constructor", "__proto__", "toString", "hasOwnProperty"])
       expect(() => searchZones(index, q)).not.toThrow();
+  });
+
+  /** Query parts: prototype keys, abbreviations, offsets, cities, odd text. */
+  const PARTS = [
+    ...Object.getOwnPropertyNames(Object.prototype),
+    "__proto__",
+    "IST",
+    "est",
+    "+5:30",
+    "gmt-3",
+    "UTC+14",
+    "-0",
+    "new york",
+    "kolkata",
+    "Asia/",
+    "\u00e9",
+    "(",
+    "[",
+    "\\",
+    "*",
+    "  ",
+    "_",
+  ];
+
+  it("never throws for random text, and gives only listed zones", async () => {
+    const zones = new Set(zoneList());
+    await check(
+      (r, size) => {
+        let q = "";
+        for (let n = r.int(1, Math.min(2, size)); n > 0; n--)
+          q += r.bool(0.7) ? r.pick(PARTS) : randomString(r, size);
+        return { q: r.bool(0.3) ? q.toUpperCase() : q, limit: r.int(1, 80) };
+      },
+      ({ q, limit }) => {
+        const found = searchZones(index, q, limit).map((e) => e.zone);
+        expect(found.length).toBeLessThanOrEqual(limit);
+        expect(new Set(found).size).toBe(found.length);
+        for (const zone of found) expect(zones.has(zone)).toBe(true);
+      },
+      // The typo search costs about 4 ms a query: keep the run short.
+      { runs: 150, maxSize: 8 },
+    );
   });
 });
 
