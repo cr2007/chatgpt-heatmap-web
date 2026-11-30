@@ -1,9 +1,8 @@
+import { DAY_MS } from "./utils";
 /** Cell edge length in SVG units, before the panel-fit scale. */
 export const CELL = 11;
 /** Distance from one cell to the next: the edge plus a 2-unit gap. */
 const STEP = CELL + 2;
-/** Milliseconds in a UTC day. */
-const DAY_MS = 864e5;
 const MONTHS = [
   "Jan",
   "Feb",

@@ -1,5 +1,5 @@
 import type { ConversationSummary } from "./types";
-import { plural } from "./utils";
+import { DAY_MS, plural } from "./utils";
 
 /** The fields of a ChatGPT message that the count reads. */
 interface RawGPTMessage {
@@ -45,9 +45,6 @@ export const outsideCount = (chats: ConversationSummary[]) =>
  */
 export const outsideNote = (n: number) =>
   `${plural(n, "prompt")} with a date before November 2022 or in the future ${n === 1 ? "does" : "do"} not count.`;
-
-/** A day in ms: a prompt time may be this far in the future (clock skew). */
-const DAY = 24 * 60 * 60 * 1000;
 
 /**
  * Sorts one prompt time into the summary.
@@ -162,7 +159,7 @@ export function summarizeChatGPT(conversation: unknown): ConversationSummary {
     title: typeof c?.title === "string" ? c.title.trim() : "",
     times: [],
   };
-  const latest = Date.now() + DAY;
+  const latest = Date.now() + DAY_MS; // a day of clock skew
   for (const node of Object.values(c?.mapping ?? {})) {
     const m = node?.message;
     if (isVisiblePrompt(m) && Number.isFinite(m.create_time))
@@ -186,7 +183,7 @@ export function summarizeClaude(conversation: unknown): ConversationSummary {
     title: typeof c?.name === "string" ? c.name.trim() : "",
     times: [],
   };
-  const latest = Date.now() + DAY;
+  const latest = Date.now() + DAY_MS; // a day of clock skew
   for (const m of Array.isArray(c?.chat_messages) ? c.chat_messages : []) {
     // A created_at that is not a string can throw in Date.parse ({"toString": 1}).
     const t =
