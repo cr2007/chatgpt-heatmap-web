@@ -1,4 +1,4 @@
-import { detectFormat, parseChatGPT, parseClaude } from "@/lib/parse";
+import { detectFormat, summarizeChatGPT, summarizeClaude } from "@/lib/parse";
 import type { LoadedExport, Provider } from "@/lib/types";
 
 /** The loaded export of each provider, or null for none. */
@@ -27,8 +27,9 @@ export function loadTestData(): Exports {
       const json = sessionStorage.getItem(key);
       if (!json) return null;
       const raw = JSON.parse(json) as unknown[];
-      const parse = detectFormat(raw) === "claude" ? parseClaude : parseChatGPT;
-      return { files: ["Test data"], chats: parse(raw) };
+      const summarize =
+        detectFormat(raw) === "claude" ? summarizeClaude : summarizeChatGPT;
+      return { files: ["Test data"], chats: raw.map(summarize) };
     };
     return { chatgpt: read("test-chatgpt"), claude: read("test-claude") };
   } catch {

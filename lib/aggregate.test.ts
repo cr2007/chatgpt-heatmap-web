@@ -1,6 +1,6 @@
 import { describe, it, expect } from "bun:test";
 import { aggregateDateData } from "./aggregate";
-import { parseChatGPT, parseClaude } from "./parse";
+import { summarizeChatGPT, summarizeClaude } from "./parse";
 import type { ConversationSummary } from "./types";
 
 const gpt: ConversationSummary[] = [
@@ -73,7 +73,7 @@ describe("aggregateDateData", () => {
 
   it("lists a year that has prompts but no chat starts", async () => {
     const raw = await Bun.file(`${FIXTURES}/chatgpt-export.json`).json();
-    const r = aggregateDateData(parseChatGPT(raw), null, "UTC")!;
+    const r = aggregateDateData(raw.map(summarizeChatGPT), null, "UTC")!;
     expect(r.years).toEqual([2024, 2025]);
   });
 
@@ -86,8 +86,8 @@ describe("aggregateDateData", () => {
       ].map((f) => Bun.file(`${FIXTURES}/${f}`).json()),
     );
     const r = aggregateDateData(
-      parseChatGPT([...a, ...b]),
-      parseClaude(c),
+      [...a, ...b].map(summarizeChatGPT),
+      c.map(summarizeClaude),
       "UTC",
     )!;
     expect(r.data["2024-03-10"]).toEqual({ chatgpt: 3, claude: 2 });
