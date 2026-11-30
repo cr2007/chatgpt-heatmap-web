@@ -97,6 +97,14 @@ describe("summarizeClaude", () => {
       [{ name: "Map", chat_messages: { a: 1 } }].map(summarizeClaude),
     ).toEqual([{ title: "Map", times: [] }]);
   });
+
+  it("skips a created_at that is not a string, also one that cannot become text", () => {
+    const at = (created_at: unknown) => ({ sender: "human", created_at });
+    const c = summarizeClaude({
+      chat_messages: [at({ toString: 1 }), at(1710072000000), at(null)],
+    });
+    expect(c).toEqual({ title: "", times: [] });
+  });
 });
 
 describe("null parts", () => {
