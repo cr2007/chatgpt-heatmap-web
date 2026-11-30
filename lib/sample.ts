@@ -1,3 +1,4 @@
+import { DAY_MS } from "./utils";
 import { quartiles } from "./calendar-geometry";
 import type { CalHeatmapDay } from "./types";
 
@@ -32,10 +33,10 @@ function seeded(seed: number) {
 export function sampleYear() {
   const rnd = seeded(2025);
   const data: Record<string, CalHeatmapDay> = {};
-  for (let d = Date.UTC(2025, 0, 1); d <= Date.UTC(2025, 11, 31); d += 864e5) {
+  for (let d = Date.UTC(2025, 0, 1); d <= Date.UTC(2025, 11, 31); d += DAY_MS) {
     const date = new Date(d);
     const weekday = date.getUTCDay() % 6 !== 0;
-    const year = (d - Date.UTC(2025, 0, 1)) / (365 * 864e5);
+    const year = (d - Date.UTC(2025, 0, 1)) / (365 * DAY_MS);
     const draw = (chance: number, size: number) =>
       rnd() < chance ? 1 + Math.floor(rnd() ** 2 * size) : 0;
     const chatgpt = draw(weekday ? 0.7 : 0.35, 14);

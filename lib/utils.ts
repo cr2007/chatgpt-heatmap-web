@@ -8,6 +8,9 @@
  */
 export { clsx as cn } from "clsx";
 
+/** Milliseconds in a UTC day. */
+export const DAY_MS = 864e5;
+
 /** Formats counts in the reader's locale, for example "1,284". */
 const number = new Intl.NumberFormat();
 

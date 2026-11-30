@@ -1,3 +1,4 @@
+import { DAY_MS } from "./utils";
 import type { CalHeatmapDay } from "./types";
 
 /** A run of days, as `YYYY-MM-DD`. */
@@ -32,7 +33,7 @@ export interface Stats {
 }
 
 /** Day number of a `YYYY-MM-DD` day (days since 1970, calendar arithmetic only). */
-const dayNumber = (day: string) => Date.parse(`${day}T00:00:00Z`) / 864e5;
+const dayNumber = (day: string) => Date.parse(`${day}T00:00:00Z`) / DAY_MS;
 
 /**
  * Computes the figures for all days, or only for `year`.

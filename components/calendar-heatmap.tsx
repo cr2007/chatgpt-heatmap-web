@@ -16,7 +16,7 @@ import {
   type Edges,
 } from "@/lib/calendar-geometry";
 import { providerInfo } from "@/lib/providers";
-import { cn, formatDay, plural } from "@/lib/utils";
+import { cn, DAY_MS, formatDay, plural } from "@/lib/utils";
 import { useElementSize } from "@/hooks/use-element-size";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -69,7 +69,7 @@ function describeDay(
  * @returns The `YYYY-MM-DD` day `n` days after `day`.
  */
 const addDays = (day: string, n: number) =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + n * 864e5)
+  new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY_MS)
     .toISOString()
     .slice(0, 10);
 
