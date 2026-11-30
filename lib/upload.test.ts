@@ -1,4 +1,5 @@
 import { describe, it, expect } from "bun:test";
+import { check, type Random } from "../test/property";
 import { loadExports } from "./upload";
 
 const FIXTURES = `${import.meta.dir}/../test/fixtures`;
@@ -146,5 +147,110 @@ describe("loadExports", () => {
       ok: false,
       error: "Upload at most one Claude export",
     });
+  });
+});
+
+/** A random ChatGPT export: chats with ids and random prompt times in seconds. */
+function randomChatGPT(r: Random, size: number) {
+  return Array.from({ length: r.int(1, size) }, (_, i) => ({
+    conversation_id: `c${i}`,
+    title: r.pick(["", "New chat", "Plan"]),
+    create_time: 1.7e9,
+    mapping: Object.fromEntries(
+      Array.from({ length: r.int(0, 5) }, (_, j) => [
+        `m${j}`,
+        {
+          message: {
+            author: { role: "user" },
+            create_time: r.int(1.67e9, 1.75e9),
+          },
+        },
+      ]),
+    ),
+  }));
+}
+
+/** The prompt times of each chat, sorted, as text. */
+const timesOf = (chats: { times: number[] }[]) =>
+  chats.map((c) => c.times.toSorted().join()).toSorted();
+
+describe("loadExports, random batches", () => {
+  it("counts each ChatGPT chat once when files of one export repeat", async () => {
+    await check(
+      (r, size) => {
+        const chats = randomChatGPT(r, size);
+        // The whole export twice or more, and maybe a part of it again.
+        const files = Array.from({ length: r.int(2, 3) }, () => chats);
+        // An empty file fails on its own, so the part keeps chat c0.
+        if (r.bool()) files.push(chats.filter((_, i) => !i || r.bool()));
+        return { chats, files };
+      },
+      async ({ chats, files }) => {
+        const r = await loadExports(
+          files.map((f, i) => new File([JSON.stringify(f)], `${i}.json`)),
+        );
+        if (!r.ok) throw new Error(r.error);
+        const once = await loadExports([
+          new File([JSON.stringify(chats)], "once.json"),
+        ]);
+        expect(once.ok).toBe(true);
+        expect(timesOf(r.exports.chatgpt!.chats)).toEqual(
+          timesOf(once.ok ? once.exports.chatgpt!.chats : []),
+        );
+      },
+      { runs: 100 },
+    );
+  });
+
+  it("rejects with a thrown read error and cancels every other file", async () => {
+    const text = (r: Random, size: number) =>
+      JSON.stringify(randomChatGPT(r, size));
+    await check(
+      (r, size) => ({
+        // Each other file sends a part of an export and then waits.
+        others: Array.from({ length: r.int(1, 4) }, () => {
+          const t = text(r, size);
+          return t.slice(0, r.int(1, t.length - 1));
+        }),
+        broken: text(r, size).slice(0, r.int(0, 40)),
+        at: r.int(0, 4),
+      }),
+      async ({ others, broken, at }) => {
+        const cancels: Promise<void>[] = [];
+        const files = others.map((t, i) => {
+          let cancelled!: () => void;
+          cancels.push(new Promise((done) => (cancelled = done)));
+          return {
+            name: `${i}.json`,
+            size: t.length,
+            stream: () =>
+              new ReadableStream<Uint8Array>({
+                start: (ctl) => ctl.enqueue(new TextEncoder().encode(t)),
+                cancel: () => cancelled(),
+              }),
+          };
+        });
+        // The broken file sends its part, then fails on the next read.
+        let sent = false;
+        files.splice(Math.min(at, files.length), 0, {
+          name: "broken.json",
+          size: broken.length,
+          stream: () =>
+            new ReadableStream<Uint8Array>({
+              pull: (ctl) => {
+                if (sent) return ctl.error(new Error("disk gone"));
+                sent = true;
+                ctl.enqueue(new TextEncoder().encode(broken));
+              },
+            }),
+        });
+        await expect(loadExports(files)).rejects.toThrow("disk gone");
+        const late = Bun.sleep(300).then(() => {
+          throw new Error("a file was not cancelled");
+        });
+        await Promise.race([Promise.all(cancels), late]);
+      },
+      { runs: 100 },
+    );
   });
 });
