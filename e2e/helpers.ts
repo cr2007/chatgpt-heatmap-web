@@ -41,7 +41,7 @@ function serveDist() {
 }
 
 /** A page of the app, and what went wrong in it so far. */
-type App = Page & { problems: string[] };
+export type App = Page & { problems: string[] };
 
 /**
  * Launches one engine and one server for a `describe` block.
