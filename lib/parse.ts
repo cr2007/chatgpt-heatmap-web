@@ -188,7 +188,11 @@ export function summarizeClaude(conversation: unknown): ConversationSummary {
   };
   const latest = Date.now() + DAY;
   for (const m of Array.isArray(c?.chat_messages) ? c.chat_messages : []) {
-    const t = m?.sender === "human" ? Date.parse(m.created_at ?? "") : NaN;
+    // A created_at that is not a string can throw in Date.parse ({"toString": 1}).
+    const t =
+      m?.sender === "human" && typeof m.created_at === "string"
+        ? Date.parse(m.created_at)
+        : NaN;
     if (Number.isFinite(t)) keep(summary, t, latest);
   }
   return summary;
