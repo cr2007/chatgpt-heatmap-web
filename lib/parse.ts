@@ -193,21 +193,3 @@ export function summarizeClaude(conversation: unknown): ConversationSummary {
   }
   return summary;
 }
-
-/**
- * Summarizes a whole parsed ChatGPT export.
- *
- * @param raw - The parsed array of conversations.
- * @returns One summary per conversation, in export order.
- * @see {@link summarizeChatGPT}
- */
-export const parseChatGPT = (raw: unknown[]) => raw.map(summarizeChatGPT);
-
-/**
- * Summarizes a whole parsed Claude export.
- *
- * @param raw - The parsed array of conversations.
- * @returns One summary per conversation, in export order.
- * @see {@link summarizeClaude}
- */
-export const parseClaude = (raw: unknown[]) => raw.map(summarizeClaude);

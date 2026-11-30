@@ -4,14 +4,17 @@ import {
   detectFormat,
   outsideCount,
   outsideNote,
-  parseChatGPT,
-  parseClaude,
+  summarizeChatGPT,
   summarizeClaude,
 } from "./parse";
 
 const FIXTURES = `${import.meta.dir}/../test/fixtures`;
-const chatgpt = await Bun.file(`${FIXTURES}/chatgpt-export.json`).json();
-const claude = await Bun.file(`${FIXTURES}/claude-export.json`).json();
+const chatgpt = (await Bun.file(
+  `${FIXTURES}/chatgpt-export.json`,
+).json()) as unknown[];
+const claude = (await Bun.file(
+  `${FIXTURES}/claude-export.json`,
+).json()) as unknown[];
 
 describe("detectFormat", () => {
   it.each([
@@ -33,8 +36,8 @@ describe("detectFormat", () => {
 
 describe("titles", () => {
   it.each([
-    ["chatgpt", parseChatGPT(chatgpt)],
-    ["claude", parseClaude(claude)],
+    ["chatgpt", chatgpt.map(summarizeChatGPT)],
+    ["claude", claude.map(summarizeClaude)],
   ])("%s trims titles and keeps a missing one empty", (_name, parsed) => {
     const titles = parsed.map((c) => c.title);
     // A blank, empty or null title becomes "", so the UI can tell it apart.
@@ -45,7 +48,7 @@ describe("titles", () => {
   });
 });
 
-describe("parseChatGPT", () => {
+describe("summarizeChatGPT", () => {
   it("skips malformed conversations and times instead of throwing", () => {
     const bad = [
       { title: "No mapping", create_time: 1 },
@@ -63,15 +66,17 @@ describe("parseChatGPT", () => {
         },
       },
     ];
-    expect(parseChatGPT(bad).flatMap((c) => c.times)).toEqual([]);
+    expect(bad.map(summarizeChatGPT).flatMap((c) => c.times)).toEqual([]);
   });
 
   it("keeps a title that is not a string empty", () => {
-    expect(parseChatGPT([{ title: 5, mapping: {} }])[0]?.title).toBe("");
+    expect([{ title: 5, mapping: {} }].map(summarizeChatGPT)[0]?.title).toBe(
+      "",
+    );
   });
 });
 
-describe("parseClaude", () => {
+describe("summarizeClaude", () => {
   it("skips malformed conversations and times instead of throwing", () => {
     const bad = [
       { name: "No messages", created_at: "2024-01-01T00:00:00Z" },
@@ -81,30 +86,31 @@ describe("parseClaude", () => {
         chat_messages: [{ sender: "human", created_at: "not a date" }],
       },
     ];
-    expect(parseClaude(bad).flatMap((c) => c.times)).toEqual([]);
+    expect(bad.map(summarizeClaude).flatMap((c) => c.times)).toEqual([]);
   });
 
   it("skips a name or chat_messages of the wrong type", () => {
-    expect(parseClaude([{ name: ["x"], chat_messages: {} }])).toEqual([
+    expect([{ name: ["x"], chat_messages: {} }].map(summarizeClaude)).toEqual([
       { title: "", times: [] },
     ]);
-    expect(parseClaude([{ name: "Map", chat_messages: { a: 1 } }])).toEqual([
-      { title: "Map", times: [] },
-    ]);
+    expect(
+      [{ name: "Map", chat_messages: { a: 1 } }].map(summarizeClaude),
+    ).toEqual([{ title: "Map", times: [] }]);
   });
 });
 
 describe("null parts", () => {
   it("reads a null conversation, node or message as empty", () => {
-    const gpt = parseChatGPT([
-      null,
-      { title: "n", mapping: { a: null, b: {} } },
-    ]);
+    const gpt = [null, { title: "n", mapping: { a: null, b: {} } }].map(
+      summarizeChatGPT,
+    );
     expect(gpt).toEqual([
       { title: "", times: [] },
       { title: "n", times: [] },
     ]);
-    const cl = parseClaude([null, { name: "n", chat_messages: [null] }]);
+    const cl = [null, { name: "n", chat_messages: [null] }].map(
+      summarizeClaude,
+    );
     expect(cl).toEqual([
       { title: "", times: [] },
       { title: "n", times: [] },
