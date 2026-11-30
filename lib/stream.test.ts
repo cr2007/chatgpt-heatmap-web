@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { check, randomJson, type Random } from "../test/property";
 import { arraySplitter, readArray, StreamError } from "./stream";
 
 const FIXTURES = `${import.meta.dir}/../test/fixtures`;
@@ -124,5 +125,85 @@ describe("readArray", () => {
   it("skips CRLF, tabs and spaces, also before the array", async () => {
     const text = '\r\n\t [\r\n\t{"a":1} ,\r\n\t{"b":[2]}\r\n]\r\n';
     expect(await collect(streamOf(encode(text)))).toEqual(JSON.parse(text));
+  });
+});
+
+/** A UTF-8 byte order mark, which readArray drops. */
+const BOM = String.fromCharCode(0xfeff);
+
+/** Whitespace that JSON allows between tokens, CRLF among it. */
+const SPACES = ["", "", " ", "\t", "\n", "\r\n", "  \r\n\t"];
+
+/**
+ * Writes a JSON string with random escapes: `\uXXXX` for any character, the
+ * short forms, and the escapes that JSON needs.
+ *
+ * @remarks
+ * It escapes both halves of a surrogate pair or neither: one literal half
+ * is a lone surrogate, which UTF-8 cannot hold (TextEncoder writes U+FFFD).
+ */
+function writeString(s: string, r: Random): string {
+  let out = '"';
+  for (const ch of s) {
+    const code = ch.charCodeAt(0);
+    const must = ch === '"' || ch === "\\" || code < 0x20;
+    if (must && r.bool()) out += JSON.stringify(ch).slice(1, -1);
+    else if (must || r.bool(0.2))
+      for (let i = 0; i < ch.length; i++)
+        out += `\\u${ch.charCodeAt(i).toString(16).padStart(4, "0")}`;
+    else out += ch === "/" && r.bool() ? "\\/" : ch;
+  }
+  return out + '"';
+}
+
+/** Writes a JSON value with random whitespace and escapes. */
+function writeJson(v: unknown, r: Random): string {
+  const w = () => r.pick(SPACES);
+  if (typeof v === "string") return writeString(v, r);
+  if (Array.isArray(v))
+    return `[${w()}${v.map((x) => w() + writeJson(x, r) + w()).join(",")}]`;
+  if (v && typeof v === "object")
+    return `{${w()}${Object.entries(v)
+      .map(
+        ([k, x]) =>
+          `${w()}${writeString(k, r)}${w()}:${w()}${writeJson(x, r)}${w()}`,
+      )
+      .join(",")}}`;
+  return JSON.stringify(v);
+}
+
+describe("readArray, random arrays", () => {
+  it("gives the object and array elements of JSON.parse for any text and chunks", async () => {
+    await check(
+      (r, size) => {
+        // Step 1: A random array as text, maybe with a byte order mark.
+        const array = Array.from({ length: r.int(0, size) }, () =>
+          randomJson(r, size),
+        );
+        const text =
+          (r.bool(0.1) ? BOM : "") +
+          r.pick(SPACES) +
+          writeJson(array, r) +
+          r.pick(SPACES);
+        // Step 2: Random chunk sizes, also 1 byte, so cuts fall inside characters.
+        const bytes = encode(text).length;
+        const chunks: number[] = [];
+        for (let at = 0; at < bytes;) {
+          const n = Math.min(bytes - at, r.int(1, r.pick([1, 4, 64, 1024])));
+          chunks.push(n);
+          at += n;
+        }
+        return { text, chunks };
+      },
+      async ({ text, chunks }) => {
+        const bytes = encode(text);
+        let at = 0;
+        const parts = chunks.map((n) => bytes.subarray(at, (at += n)));
+        const expected = (
+          JSON.parse(text.startsWith(BOM) ? text.slice(1) : text) as unknown[]
+        ).filter((e) => typeof e === "object" && e !== null);
+        expect(await collect(streamOf(...parts))).toEqual(expected);
+      },
+    );
   });
 });
