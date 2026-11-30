@@ -1,6 +1,13 @@
 import { describe, it, expect } from "bun:test";
 import { aggregateDateData } from "./aggregate";
-import { summarizeChatGPT, summarizeClaude } from "./parse";
+import { check, type Random } from "../test/property";
+import {
+  dayFormatter,
+  FIRST_PROMPT,
+  summarizeChatGPT,
+  summarizeClaude,
+} from "./parse";
+import { summarize } from "./stats";
 import type { ConversationSummary } from "./types";
 
 const gpt: ConversationSummary[] = [
@@ -91,5 +98,81 @@ describe("aggregateDateData", () => {
       "UTC",
     )!;
     expect(r.data["2024-03-10"]).toEqual({ chatgpt: 3, claude: 2 });
+  });
+});
+
+/** Zones with offsets of 0, -5 (with daylight saving time), +5:30, +5:45 and +12:45. */
+const ZONES = [
+  "UTC",
+  "America/New_York",
+  "Asia/Kolkata",
+  "Asia/Kathmandu",
+  "Pacific/Chatham",
+];
+
+/** Random chats; few titles, so two chats often share one. */
+function randomChats(r: Random, size: number): ConversationSummary[] {
+  return Array.from({ length: r.int(0, size) }, () => ({
+    title: r.pick(["", "New chat", "Untitled", "Plan"]),
+    times: Array.from({ length: r.int(0, size) }, () =>
+      r.int(FIRST_PROMPT, Date.UTC(2026, 11, 31)),
+    ),
+  }));
+}
+
+describe("aggregateDateData with summarize, random chats", () => {
+  it("counts each prompt once, and the figures and the provider split add up", async () => {
+    await check(
+      (r, size) => ({
+        gpt: r.bool(0.8) ? randomChats(r, size) : null,
+        claude: r.bool(0.8) ? randomChats(r, size) : null,
+        zone: r.pick(ZONES),
+      }),
+      ({ gpt, claude, zone }) => {
+        const prompts = (s: ConversationSummary[] | null) =>
+          s?.reduce((n, c) => n + c.times.length, 0) ?? 0;
+        const agg = aggregateDateData(gpt, claude, zone);
+        if (!agg) return expect(prompts(gpt) + prompts(claude)).toBe(0);
+        // Step 1: No day is negative, and each day's chats add up to the day.
+        const sum = (chats: { count: number }[]) =>
+          chats.reduce((n, c) => n + c.count, 0);
+        let rows = 0;
+        const total = { chatgpt: 0, claude: 0 };
+        for (const [day, c] of Object.entries(agg.data)) {
+          expect(c.chatgpt).toBeGreaterThanOrEqual(0);
+          expect(c.claude).toBeGreaterThanOrEqual(0);
+          expect(sum(agg.dayTitles[day].chatgpt)).toBe(c.chatgpt);
+          expect(sum(agg.dayTitles[day].claude)).toBe(c.claude);
+          rows += agg.dayTitles[day].chatgpt.length;
+          rows += agg.dayTitles[day].claude.length;
+          total.chatgpt += c.chatgpt;
+          total.claude += c.claude;
+        }
+        expect(total).toEqual({
+          chatgpt: prompts(gpt),
+          claude: prompts(claude),
+        });
+        // Step 2: Two chats with one title stay two rows: one row per chat and day.
+        const toDay = dayFormatter(zone);
+        const days = (s: ConversationSummary[] | null) =>
+          s?.reduce((n, c) => n + new Set(c.times.map(toDay)).size, 0) ?? 0;
+        expect(rows).toBe(days(gpt) + days(claude));
+        // Step 3: The figures add up, for all years and year by year.
+        const stats = summarize(agg.data)!;
+        expect(stats.total).toBe(total.chatgpt + total.claude);
+        expect([stats.chatgpt, stats.claude]).toEqual([
+          total.chatgpt,
+          total.claude,
+        ]);
+        const byYear = agg.years.map((y) => summarize(agg.data, y)!.total);
+        expect(byYear.reduce((a, b) => a + b, 0)).toBe(stats.total);
+        const busiest = Math.max(
+          ...Object.values(agg.data).map((c) => c.chatgpt + c.claude),
+        );
+        expect(stats.busiest.count).toBe(busiest);
+        expect(stats.streak.days).toBeLessThanOrEqual(stats.activeDays);
+        expect(stats.activeDays).toBeLessThanOrEqual(stats.span.days);
+      },
+    );
   });
 });
