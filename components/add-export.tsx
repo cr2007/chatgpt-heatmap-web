@@ -280,7 +280,7 @@ export function AddExport({
                 <label
                   key={p.key}
                   data-provider={p.key}
-                  className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 text-zinc-500 transition-[background-color,color,box-shadow,scale] duration-(--dur-micro) ease-out select-none hover:text-zinc-900 active:scale-[0.97] has-checked:bg-white has-checked:text-zinc-900 has-checked:shadow-xs has-checked:ring-1 has-checked:ring-zinc-500 has-focus-visible:ring-2 has-focus-visible:ring-accent dark:text-zinc-400 dark:hover:text-zinc-50 dark:has-checked:bg-zinc-950 dark:has-checked:text-zinc-50"
+                  className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 text-zinc-600 transition-[background-color,color,box-shadow,scale] duration-(--dur-micro) ease-out select-none hover:text-zinc-900 active:scale-[0.97] has-checked:bg-white has-checked:text-zinc-900 has-checked:shadow-xs has-checked:ring-1 has-checked:ring-zinc-500 has-focus-visible:ring-2 has-focus-visible:ring-accent dark:text-zinc-400 dark:hover:text-zinc-50 dark:has-checked:bg-zinc-950 dark:has-checked:text-zinc-50"
                 >
                   <input
                     type="radio"
