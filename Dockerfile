@@ -18,7 +18,7 @@ RUN bun --bun run build
 RUN bun -e 'for (const f of new Bun.Glob("dist/{*.js,*.css,index.html}").scanSync()) await Bun.write(`${f}.gz`, Bun.gzipSync(await Bun.file(f).bytes(), { level: 9 }))'
 
 # Production image: BusyBox httpd serves the static files (2 MB; nginx:alpine is 63 MB).
-FROM busybox:musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6 AS runner
+FROM busybox:musl@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c AS runner
 COPY --from=builder /app/dist /www
 
 # Types that BusyBox httpd does not know; without them it sends no Content-Type.
